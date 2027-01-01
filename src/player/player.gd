@@ -159,7 +159,22 @@ func drop_from_slot(index: int, whole_stack: bool) -> void:
 ## Drops from slot [param index] of [param slots_of], the player's inventory or
 ## an open basket, in front of the player.
 func drop_from(slots_of: Inventory, index: int, whole_stack: bool) -> void:
-	var taken := slots_of.take(index, slots_of.slots[index].get("count", 0) if whole_stack else 1)
+	drop_from_amount(slots_of, index, -1 if whole_stack else 1)
+
+
+## Exact amount requested by the grid, -1 means the whole current stack.
+func drop_from_slot_amount(index: int, amount: int) -> void:
+	drop_from_amount(inventory, index, amount)
+
+
+func drop_from_amount(slots_of: Inventory, index: int, amount: int) -> void:
+	if slots_of == null or index < 0 or index >= slots_of.slots.size():
+		return
+	var count: int = slots_of.slots[index].get("count", 0)
+	var wanted := count if amount == -1 else clampi(amount, 0, count)
+	if wanted <= 0:
+		return
+	var taken := slots_of.take(index, wanted)
 	if taken.is_empty():
 		return
 	var item := GroundItem.new()

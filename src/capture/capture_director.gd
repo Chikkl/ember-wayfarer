@@ -22,7 +22,9 @@ extends Node
 ## - build: hold E at the nearest blueprint until it is built or lacks materials;
 ## - hover_comfort: point at the comfort badge, so its groups open;
 ## - drag: drag the stack in slot "index" of "from" ("inventory" or "basket") to
-##   slot "to_index" of "to", or to "ground" out of the panels;
+##   slot "to_index" of "to", or to "ground" out of the panels; optional
+##   "ctrl": true starts at half and "wheel": signed integer adjusts the amount;
+## - slot_right_click: right button on slot "index" of "grid", optionally "shift";
 ## - shift_click: Shift and the left button on slot "index" of "grid";
 ## - take_down: in the mode for taking down (B), hold E at the nearest building
 ##   until it is gone;
@@ -44,6 +46,7 @@ const STEP_KINDS: Array[String] = [
 	"take_down",
 	"drag",
 	"shift_click",
+	"slot_right_click",
 	"zoom",
 ]
 const FIRE_TARGET := "fire"
@@ -125,6 +128,7 @@ var _placed := false
 var _drag_from := Vector2.ZERO
 var _drag_to := Vector2.ZERO
 var _released := false
+var _wheel_sent := false
 
 
 ## The take name from the user arguments after "--", or "" outside capture mode.
@@ -157,7 +161,7 @@ static func take_problems(take: Dictionary) -> Array[String]:
 			problems.append("no 'at' and no known 'on' in %s" % step)
 		elif kind == "drag" and not _known_drag(step):
 			problems.append("unknown grid in %s" % step)
-		elif kind == "shift_click" and step.get("grid", "") not in GRIDS:
+		elif kind in ["shift_click", "slot_right_click"] and step.get("grid", "") not in GRIDS:
 			problems.append("unknown grid in %s" % step)
 		elif kind == "work" and step.get("until", UNTIL_EXHAUSTED) != UNTIL_EXHAUSTED:
 			problems.append("unknown 'until' in %s" % step)
@@ -267,10 +271,15 @@ func _begin_next_step() -> void:
 			Input.action_press("interact")
 		"drag":
 			_released = false
+			_wheel_sent = false
 			_drag_from = _grid(_step.from).slot_center(int(_step.index))
 			_drag_to = _drag_target()
 			_move_mouse(_drag_from)
-			_click(_drag_from, true)
+			_click(_drag_from, true, false, bool(_step.get("ctrl", false)))
+		"slot_right_click":
+			var at := _grid(_step.grid).slot_center(int(_step.index))
+			_move_mouse(at)
+			_click(at, true, bool(_step.get("shift", false)), false, MOUSE_BUTTON_RIGHT)
 		"shift_click":
 			var at := _grid(_step.grid).slot_center(int(_step.index))
 			_move_mouse(at)
@@ -300,7 +309,9 @@ func _run_step(delta: float) -> bool:
 			done = _run_drag()
 		"place":
 			done = _run_place()
-		"rest", "press", "click_tree_node", "click_recipe", "hover_comfort", "zoom", "shift_click":
+		"rest", "press", "click_tree_node", "click_recipe", "hover_comfort", "zoom":
+			done = true
+		"shift_click", "slot_right_click":
 			done = true
 		_:
 			push_warning("capture: unknown step %s" % _step)
@@ -321,6 +332,8 @@ func _end_step() -> void:
 			_click(_mouse_screen, false)
 		"shift_click":
 			_click(_mouse_screen, false, true)
+		"slot_right_click":
+			_click(_mouse_screen, false, bool(_step.get("shift", false)), false, MOUSE_BUTTON_RIGHT)
 	# Only a walk hands its node over to the next step.
 	if _step.get("do", "") != "walk_to":
 		_node = null
@@ -473,6 +486,13 @@ func _run_drag() -> bool:
 	if _step_time < DRAG_TIME:
 		var at := _drag_from.lerp(_drag_to, _step_time / DRAG_TIME)
 		_move_mouse(at, MOUSE_BUTTON_MASK_LEFT)
+		if not _wheel_sent and _step_time >= DRAG_TIME / 2.0:
+			_wheel_sent = true
+			var wheel := int(_step.get("wheel", 0))
+			var button := MOUSE_BUTTON_WHEEL_UP if wheel > 0 else MOUSE_BUTTON_WHEEL_DOWN
+			for i in absi(wheel):
+				_click(at, true, false, false, button)
+				_click(at, false, false, false, button)
 		return false
 	_move_mouse(_drag_to, MOUSE_BUTTON_MASK_LEFT)
 	_click(_drag_to, false)
@@ -586,13 +606,20 @@ func _move_mouse(at: Vector2, buttons := 0) -> void:
 
 ## A left mouse button event at [param at] on the screen, the way a player clicks;
 ## with [param shift] Shift is held.
-func _click(at: Vector2, pressed: bool, shift := false) -> void:
+func _click(
+	at: Vector2, pressed: bool, shift := false, ctrl := false, button := MOUSE_BUTTON_LEFT
+) -> void:
 	var event := InputEventMouseButton.new()
-	event.button_index = MOUSE_BUTTON_LEFT
+	event.button_index = button
 	event.pressed = pressed
 	event.shift_pressed = shift
-	if pressed:
+	event.ctrl_pressed = ctrl
+	if button in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
 		event.button_mask = MOUSE_BUTTON_MASK_LEFT
+	elif pressed:
+		event.button_mask = (
+			MOUSE_BUTTON_MASK_LEFT if button == MOUSE_BUTTON_LEFT else MOUSE_BUTTON_MASK_RIGHT
+		)
 	event.position = at
 	event.global_position = at
 	Input.parse_input_event(event)

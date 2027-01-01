@@ -77,6 +77,11 @@ func _draw() -> void:
 
 
 ## The comfort groups under the badge: the best item of each, or a dash.
+func blocks_drop_at(point: Vector2) -> bool:
+	var panel := Rect2(0, PANEL_TOP, PANEL_WIDTH, 26 + (GROUP_NAMES.size() + 2) * ROW_HEIGHT)
+	return _hovered and panel.has_point(get_global_transform_with_canvas().affine_inverse() * point)
+
+
 func _draw_panel(font: Font, camp: Camp, inside: bool) -> void:
 	var rows := GROUP_NAMES.size() + 2
 	var panel := Rect2(0, PANEL_TOP, PANEL_WIDTH, 26 + rows * ROW_HEIGHT)

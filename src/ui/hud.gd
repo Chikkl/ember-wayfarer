@@ -22,13 +22,21 @@ const BANNER_TIME := 5.0
 
 func _ready() -> void:
 	_inventory_bar.setup(player.inventory)
-	_inventory_bar.drop_requested.connect(player.drop_from_slot)
+	_inventory_bar.drop_amount_requested.connect(player.drop_from_slot_amount)
+	_inventory_bar.stack_released.connect(_release_stack.bind(_inventory_bar))
+	_inventory_bar.can_interact = _can_use_slots
 	_inventory_bar.quick_move_requested.connect(_to_basket)
 	_basket_panel.hide()
-	_basket_panel.drop_requested.connect(_drop_from_basket)
+	_basket_panel.drop_amount_requested.connect(_drop_from_basket_amount)
+	_basket_panel.stack_released.connect(_release_stack.bind(_basket_panel))
+	_basket_panel.can_interact = _can_use_slots
 	_basket_panel.quick_move_requested.connect(_from_basket)
-	player.basket_opened.connect(func(basket: Building) -> void: _basket_panel.open(basket.storage))
-	player.basket_closed.connect(_basket_panel.hide)
+	player.basket_opened.connect(_open_basket)
+	player.basket_closed.connect(_close_basket)
+	_tree_screen.visibility_changed.connect(_cancel_drags)
+	_craft_menu.visibility_changed.connect(_cancel_drags)
+	_basket_panel.visibility_changed.connect(_cancel_drags)
+	_inventory_bar.visibility_changed.connect(_cancel_drags)
 	_xp_bar.setup(player.progression)
 	_comfort_badge.setup(player)
 	_tree_screen.setup(player.recipe_tree, player.progression, GameData.table("recipes"))
@@ -47,6 +55,7 @@ func _physics_process(_delta: float) -> void:
 		_tree_screen.hide()
 		_craft_menu.toggle()
 	elif Input.is_action_just_pressed("build"):
+		_cancel_drags()
 		_tree_screen.hide()
 		_craft_menu.close()
 		if build_mode.is_dismantling():
@@ -54,6 +63,7 @@ func _physics_process(_delta: float) -> void:
 		else:
 			build_mode.start_dismantle()
 	elif Input.is_action_just_pressed("ui_cancel"):
+		_cancel_drags()
 		_tree_screen.hide()
 		_craft_menu.close()
 		build_mode.stop()
@@ -72,9 +82,75 @@ func _from_basket(index: int) -> void:
 		SlotMoves.quick_move(player.open_basket.storage, index, player.inventory)
 
 
-func _drop_from_basket(index: int, whole_stack: bool) -> void:
-	if player.open_basket != null:
-		player.drop_from(player.open_basket.storage, index, whole_stack)
+func _drop_from_basket_amount(index: int, amount: int) -> void:
+	if player.open_basket != null and _basket_panel.inventory == player.open_basket.storage:
+		player.drop_from_amount(player.open_basket.storage, index, amount)
+
+
+func _cancel_drags() -> void:
+	_inventory_bar.cancel_drag()
+	_basket_panel.cancel_drag()
+
+
+func _open_basket(basket: Building) -> void:
+	_cancel_drags()
+	_basket_panel.open(basket.storage)
+
+
+func _close_basket() -> void:
+	_cancel_drags()
+	_basket_panel.hide()
+
+
+func _can_use_slots() -> bool:
+	return not _tree_screen.visible and not _craft_menu.visible and not build_mode.active
+
+
+func _valid_grid(grid: SlotGrid) -> bool:
+	if not grid.is_visible_in_tree():
+		return false
+	if grid == _inventory_bar:
+		return true
+	return (
+		grid == _basket_panel
+		and player.open_basket != null
+		and grid.inventory == player.open_basket.storage
+	)
+
+
+func _hud_blocks_release(at: Vector2) -> bool:
+	# All non-grid controls take priority over slots and the ground.
+	for child in get_children():
+		var control := child as Control
+		if control == null or control is SlotGrid or not control.is_visible_in_tree():
+			continue
+		if control.get_global_rect().has_point(at):
+			return true
+	return _comfort_badge.blocks_drop_at(at)
+
+
+## Resolve an explicit screen release, distinguishing grid gaps and any HUD
+## from actual world space. No former native drag-end failure can throw loot.
+func _release_stack(index: int, amount: int, at: Vector2, source: SlotGrid) -> void:
+	if not _can_use_slots() or not get_viewport().get_visible_rect().has_point(at):
+		return
+	if not _valid_grid(source) or _hud_blocks_release(at):
+		return
+	for target: SlotGrid in [_basket_panel, _inventory_bar]:
+		if not target.is_visible_in_tree() or not target.get_global_rect().has_point(at):
+			continue
+		if not _valid_grid(target):
+			return
+		var target_index := target.slot_at(
+			target.get_global_transform_with_canvas().affine_inverse() * at
+		)
+		if target_index >= 0:
+			SlotMoves.move(source.inventory, index, target.inventory, target_index, amount)
+		return
+	if source == _basket_panel:
+		_drop_from_basket_amount(index, amount)
+	else:
+		player.drop_from_slot_amount(index, amount)
 
 
 ## The inventory bar and the open basket, for capture mode drags.
