@@ -38,6 +38,8 @@ const BAR_COLOR := Color("f2d16b")
 @export var node_id := "tree"
 
 var harvest: NodeHarvest
+## Inherited from the player, never part of generated resource state.
+var static_world_art := false
 ## Empty in historical profiles. Respawns and loot remain reachable at technical borders.
 var world_bounds := Rect2()
 ## The player's current target: drawn with a ring at the base.
@@ -74,6 +76,7 @@ func _ready() -> void:
 	_crown_color = _crown_color.darkened(_rng.randf_range(0.0, 0.2))
 	_crown_radius = _rng.randf_range(17.0, 23.0)
 	_occlusion_player = get_tree().get_first_node_in_group(Player.GROUP) as Player
+	static_world_art = is_instance_valid(_occlusion_player) and _occlusion_player.static_world_art
 	_become(node_id)
 	set_process(false)
 
@@ -302,6 +305,11 @@ func _draw() -> void:
 	if highlighted:
 		draw_arc(Vector2.ZERO, 16.0, 0.0, TAU, 32, HIGHLIGHT_COLOR, 2.0, true)
 	var offset := _shake_offset()
+	if static_world_art and node_id in FLAT_NODES:
+		var id := "stick" if node_id == "ground_stick" else "stone"
+		WorldPropArt.shadow(self, offset, 9.0)
+		WorldPropArt.draw(self, id, offset)
+		return
 	draw_set_transform(offset)
 	match node_id:
 		"ground_stick":

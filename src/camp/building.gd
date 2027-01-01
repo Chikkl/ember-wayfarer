@@ -329,6 +329,11 @@ func _draw_shape(rect: Rect2, alpha: float) -> void:
 					2
 				)
 		"basket":
+			if is_instance_valid(_player) and _player.static_world_art:
+				if not is_blueprint:
+					WorldPropArt.shadow(self, Vector2(0, -4), 11.0)
+				WorldPropArt.draw(self, BASKET, Vector2(0, -4), alpha)
+				return
 			var body := rect.grow(-4.0)
 			draw_rect(body, Color(PLAIT_COLOR, alpha))
 			for i in 3:
