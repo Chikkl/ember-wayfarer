@@ -204,6 +204,11 @@ func test_streamed_damage_respawn_tombstone_and_pristine_rng_survive_revisits() 
 		assert_eq(fixture.size(), 3)
 		if fixture.size() != 3:
 			return
+	var tree_species := {}
+	for fixture in [partial, fallen, untouched]:
+		var node: ResourceNode = fixture[2]
+		tree_species[fixture[1]] = node.tree_art_species
+		assert_eq(node.tree_art_species, TreeSpeciesArt.choose(scene.layout.field, node.position))
 	partial[2].hit(1.0)
 	fallen[2].hit(6.0)
 	fallen[2].hit(1.0)
@@ -268,6 +273,8 @@ func test_streamed_damage_respawn_tombstone_and_pristine_rng_survive_revisits() 
 	assert_null(_node(scene, uprooted))
 	assert_eq(_node(scene, untouched)._rng.state, untouched_rng)
 	assert_eq(_node(scene, untouched).global_position, untouched_point)
+	for fixture in [partial, fallen, untouched]:
+		assert_eq(_node(scene, fixture).tree_art_species, tree_species[fixture[1]])
 	assert_eq(_node(scene, stone)._home, stone_home)
 	assert_true(_node(scene, stone).visible)
 	assert_true(_node(scene, stone).is_workable())

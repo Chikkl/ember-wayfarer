@@ -40,6 +40,9 @@ const BAR_COLOR := Color("f2d16b")
 var harvest: NodeHarvest
 ## Inherited from the player, never part of generated resource state.
 var static_world_art := false
+## Assigned by Main from the immutable seeded descriptor before _ready.
+## Not a resource state; re-derived on chunk materialization and remains on regrowth.
+var tree_art_species := TreeSpeciesArt.FALLBACK
 ## Empty in historical profiles. Respawns and loot remain reachable at technical borders.
 var world_bounds := Rect2()
 ## The player's current target: drawn with a ring at the base.
@@ -271,6 +274,8 @@ func _process(delta: float) -> void:
 
 func crown_center() -> Vector2:
 	if static_world_art:
+		if tree_art_species != TreeSpeciesArt.FALLBACK:
+			return tree_crown_bounds().get_center()
 		return VegetationArt.crown_center(_crown_radius)
 	return Vector2(0, -26 - _crown_radius * 0.8)
 
@@ -302,14 +307,27 @@ func _physics_process(delta: float) -> void:
 		queue_redraw()
 
 
+## Local art bounds/polygon, without shake, useful for the hit bar and cover.
+func tree_crown_bounds() -> Rect2:
+	if tree_art_species != TreeSpeciesArt.FALLBACK:
+		return TreeSpeciesArt.crown_bounds(tree_art_species, _crown_radius)
+	return VegetationArt.crown_bounds(_crown_radius)
+
+
+func tree_crown_polygon() -> PackedVector2Array:
+	if tree_art_species != TreeSpeciesArt.FALLBACK:
+		return TreeSpeciesArt.crown_polygon(tree_art_species, _crown_radius)
+	return VegetationArt.crown_polygon(_crown_radius)
+
+
 ## Avoid polygon work for remote trees; grow by more than the hero's visual height.
 func _art_crown_covers_hero() -> bool:
 	var shake := _shake_offset()
-	var bounds := VegetationArt.crown_bounds(_crown_radius)
+	var bounds := tree_crown_bounds()
 	bounds.position += shake
 	if not bounds.grow(50.0).has_point(to_local(_occlusion_player.global_position)):
 		return false
-	var polygon := VegetationArt.crown_polygon(_crown_radius)
+	var polygon := tree_crown_polygon()
 	for i in polygon.size():
 		polygon[i] = to_global(polygon[i] + shake)
 	return Occlusion.covers_polygon(_occlusion_player, polygon)
@@ -361,8 +379,11 @@ func _draw() -> void:
 
 func _draw_vegetation_art() -> void:
 	if node_id == "tree":
-		VegetationArt.draw(self, "tree_trunk", _crown_radius)
-		VegetationArt.draw(self, "tree_crown", _crown_radius, _crown_alpha)
+		if tree_art_species == TreeSpeciesArt.FALLBACK:
+			VegetationArt.draw(self, "tree_trunk", _crown_radius)
+			VegetationArt.draw(self, "tree_crown", _crown_radius, _crown_alpha)
+		else:
+			TreeSpeciesArt.draw(self, tree_art_species, _crown_radius, _crown_alpha)
 	elif node_id == "bush":
 		VegetationArt.draw(self, VegetationArt.bush_id(harvest.hits_left, harvest.hits))
 	else:
@@ -371,7 +392,7 @@ func _draw_vegetation_art() -> void:
 	if _bar > 0.0:
 		var height: float = BAR_HEIGHT_PX[node_id]
 		if node_id == "tree":
-			height = -VegetationArt.crown_bounds(_crown_radius).position.y + 8.0
+			height = -tree_crown_bounds().position.y + 8.0
 		_draw_bar(height)
 
 

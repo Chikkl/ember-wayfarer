@@ -125,6 +125,8 @@ func _spawn_node(node_id: String, point: Vector2) -> ResourceNode:
 	var node: ResourceNode = NODE_SCENE.instantiate()
 	node.node_id = node_id
 	node.position = point
+	if world_version == WorldLayout.VERSION and node_id == "tree":
+		node.tree_art_species = TreeSpeciesArt.choose(layout.field, point)
 	if world_version >= WorldLayout.V4_VERSION:
 		node.world_bounds = layout.playable_bounds()
 	_world.add_child(node)
