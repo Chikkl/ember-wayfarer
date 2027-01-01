@@ -6,6 +6,56 @@ extends RefCounted
 ## Guide: docs/captures.md, "Режим съёмки".
 
 const ALL := {
+	# Playtest 5, seed 7: an isolated tree near (-4.97, 6.34) tiles.
+	# The hero walks beside, behind, waits, then walks out on the opposite side.
+	"occlusion-route":
+	{
+		"start": Vector2(-3.7, 6.8),
+		"steps":
+		[
+			{"do": "zoom", "zoom": 2.5},
+			{"do": "wait", "time": 1.0},
+			{"do": "walk_to", "at": [-3.7, 5.7]},
+			{"do": "walk_to", "at": [-4.97, 5.7]},
+			{"do": "wait", "time": 1.5},
+			{"do": "walk_to", "at": [-6.3, 5.7]},
+			{"do": "walk_to", "at": [-6.3, 6.8]},
+			{"do": "wait", "time": 1.5},
+		],
+	},
+	# Playtest 5: place and assemble the same lean-to as camp-build, then
+	# cross its walkable upper part, stopping with the hero behind its roof.
+	"occlusion-roof":
+	{
+		"xp": 566,
+		"items": {"log": 7, "stick": 26, "plait": 11, "leaves": 40},
+		"steps":
+		[
+			{"do": "wait", "time": 1.0},
+			{"do": "press", "action": "tree"},
+			{"do": "wait", "time": 2.0},
+			{"do": "click_tree_node", "node": "stonework"},
+			{"do": "wait", "time": 0.7},
+			{"do": "click_tree_node", "node": "shelter"},
+			{"do": "wait", "time": 0.7},
+			{"do": "press", "action": "tree"},
+			{"do": "walk_to", "at": [-1, -1]},
+			{"do": "press", "action": "craft"},
+			{"do": "wait", "time": 2.0},
+			{"do": "click_recipe", "recipe": "lean_to"},
+			{"do": "place", "at": [-4, -3]},
+			{"do": "walk_to", "target": "blueprint"},
+			{"do": "build"},
+			{"do": "wait", "time": 1.5},
+			{"do": "zoom", "zoom": 2.5},
+			{"do": "walk_to", "at": [-1.4, -2.5]},
+			{"do": "wait", "time": 0.7},
+			{"do": "walk_to", "at": [-3, -2.5]},
+			{"do": "wait", "time": 1.5},
+			{"do": "walk_to", "at": [-4.6, -2.5]},
+			{"do": "wait", "time": 1.5},
+		],
+	},
 	# Reel "who I am and what the game is": the walk to the fire, gathering,
 	# two trees, the bundle on the back and the way back to the fire.
 	"reel-intro":
