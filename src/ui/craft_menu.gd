@@ -122,9 +122,7 @@ func _draw_row(font: Font, index: int) -> void:
 	var ready := problem in [Crafting.Problem.NONE, Crafting.Problem.BUILDING]
 	draw_rect(rect, ROW_COLOR)
 	if recipe_id in _items:
-		ItemIcon.draw(
-			self, recipe_id, Vector2(rect.position.x + ICON_X_PX, rect.get_center().y + 8), 2.0
-		)
+		ItemIcon.draw_ui(self, recipe_id, Vector2(rect.position.x + ICON_X_PX, rect.get_center().y))
 
 	var left := rect.position.x + TEXT_X_PX
 	var name_color := Color.WHITE if ready else MUTED_COLOR

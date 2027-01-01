@@ -3,7 +3,7 @@ extends Node2D
 ## A pile of loot on the ground: one item from a node or a stack the player dropped.
 ## It hops out, lands and is pulled to the player within pickup_radius if the player
 ## can carry it. Rules: docs/systems/gathering.md, "Добыча" and "Инвентарь".
-## Placeholder graphics until the art pass.
+## Uses the shared item art at a compact world scale.
 
 const GROUP := "ground_items"
 const HOP_TIME := 0.35

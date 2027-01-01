@@ -1,0 +1,215 @@
+{
+  "kit": "Ember Wayfarer UI item icons V1",
+  "status": "Approved for integration by project owner",
+  "source_items": "data/items.csv, integration baseline 4e1255f, exact existing IDs",
+  "format": "PNG RGBA",
+  "padding_px": 8,
+  "canvas_size": [
+    128,
+    128
+  ],
+  "render_guidance": "32x32 centered UI icons; compact bottom-anchored ground loot with independent world size, preserving existing slot and loot geometry.",
+  "items": [
+    {
+      "item_id": "stick",
+      "display_name_ru": "Ветка",
+      "file": "stick.png",
+      "size": [
+        128,
+        128
+      ],
+      "alpha_bounds": [
+        8,
+        15,
+        120,
+        113
+      ],
+      "anchor": [
+        64,
+        64
+      ],
+      "ui_draw_size": [
+        32,
+        32
+      ],
+      "sha256": "40b24259a15ab10156556b9aaaa8e091cd7a9f1c375bcc7c873673db42804998",
+      "ground_canvas_px": 12
+    },
+    {
+      "item_id": "stone",
+      "display_name_ru": "Камень",
+      "file": "stone.png",
+      "size": [
+        128,
+        128
+      ],
+      "alpha_bounds": [
+        8,
+        16,
+        120,
+        112
+      ],
+      "anchor": [
+        64,
+        64
+      ],
+      "ui_draw_size": [
+        32,
+        32
+      ],
+      "sha256": "d177fd6fc188dbb24c09de001d896794b0733ccf89849c2a794e65ea9fc186b4",
+      "ground_canvas_px": 8
+    },
+    {
+      "item_id": "leaves",
+      "display_name_ru": "Листья",
+      "file": "leaves.png",
+      "size": [
+        128,
+        128
+      ],
+      "alpha_bounds": [
+        8,
+        10,
+        120,
+        118
+      ],
+      "anchor": [
+        64,
+        64
+      ],
+      "ui_draw_size": [
+        32,
+        32
+      ],
+      "sha256": "b57114c153abcc0c9042ff09f4717cdea9f9bfbb500b7f4493a870a2f37147d9",
+      "ground_canvas_px": 10
+    },
+    {
+      "item_id": "log",
+      "display_name_ru": "Бревно",
+      "file": "log.png",
+      "size": [
+        128,
+        128
+      ],
+      "alpha_bounds": [
+        8,
+        15,
+        120,
+        113
+      ],
+      "anchor": [
+        64,
+        64
+      ],
+      "ui_draw_size": [
+        32,
+        32
+      ],
+      "sha256": "539de4048299d4d00dbb660cb82fabdbba4800db2c28842ecb9c677414dd63b3",
+      "ground_canvas_px": 20
+    },
+    {
+      "item_id": "chopper",
+      "display_name_ru": "Рубило",
+      "file": "chopper.png",
+      "size": [
+        128,
+        128
+      ],
+      "alpha_bounds": [
+        8,
+        11,
+        120,
+        117
+      ],
+      "anchor": [
+        64,
+        64
+      ],
+      "ui_draw_size": [
+        32,
+        32
+      ],
+      "sha256": "eda4d3c430a9be5b712d7655b1e1cc51bc59197d45934dde82080c7abb4a312d",
+      "ground_canvas_px": 10
+    },
+    {
+      "item_id": "shaped_stick",
+      "display_name_ru": "Обработанная палка",
+      "file": "shaped_stick.png",
+      "size": [
+        128,
+        128
+      ],
+      "alpha_bounds": [
+        8,
+        9,
+        120,
+        118
+      ],
+      "anchor": [
+        64,
+        64
+      ],
+      "ui_draw_size": [
+        32,
+        32
+      ],
+      "sha256": "1d6e5dfa9198c3a87bbdbf42e52aefa987ce6cf2a9a19103a454c659f7a8e2ce",
+      "ground_canvas_px": 15
+    },
+    {
+      "item_id": "stone_axe",
+      "display_name_ru": "Каменный топор",
+      "file": "stone_axe.png",
+      "size": [
+        128,
+        128
+      ],
+      "alpha_bounds": [
+        8,
+        9,
+        120,
+        118
+      ],
+      "anchor": [
+        64,
+        64
+      ],
+      "ui_draw_size": [
+        32,
+        32
+      ],
+      "sha256": "b29a5fed98e795f6e59816d76f1cf48ab3a64583ab914c28a93e90877b1be6b8",
+      "ground_canvas_px": 16
+    },
+    {
+      "item_id": "plait",
+      "display_name_ru": "Плетёнка",
+      "file": "plait.png",
+      "size": [
+        128,
+        128
+      ],
+      "alpha_bounds": [
+        8,
+        11,
+        120,
+        116
+      ],
+      "anchor": [
+        64,
+        64
+      ],
+      "ui_draw_size": [
+        32,
+        32
+      ],
+      "sha256": "9d9eccea5d72ff2d20a46bf578b5b5e51f2db3f7464b6c7e4c24438514384b01",
+      "ground_canvas_px": 15
+    }
+  ],
+  "origin": "Original AI-generated game art created by the Ember Wayfarer art agent, approved by the project owner. No third-party stock assets used."
+}

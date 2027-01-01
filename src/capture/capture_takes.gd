@@ -6,6 +6,35 @@ extends RefCounted
 ## Guide: docs/captures.md, "Режим съёмки".
 
 const ALL := {
+	# Asset-only comparison: identical V4 world, inventory, and inputs before/after.
+	"item-icons":
+	{
+		"world_version": 4,
+		"world_seed": 99,
+		"items":
+		{
+			"stick": 4,
+			"stone": 3,
+			"leaves": 2,
+			"log": 1,
+			"chopper": 1,
+			"shaped_stick": 2,
+			"stone_axe": 1,
+			"plait": 2,
+		},
+		"steps":
+		[
+			{"do": "wait", "time": 2.5},
+			{"do": "press", "action": "inventory"},
+			{"do": "wait", "time": 2.0},
+			{"do": "press", "action": "inventory"},
+			{"do": "press", "action": "craft"},
+			{"do": "wait", "time": 3.0},
+			{"do": "press", "action": "craft"},
+			{"do": "slot_right_click", "grid": "inventory", "index": 1},
+			{"do": "wait", "time": 2.0},
+		],
+	},
 	# Explicit v2 seed. To compare v1, overlay this take in the old checkout;
 	# the same camp-relative walk works without any new input action.
 	"worldgen-coordinates":
