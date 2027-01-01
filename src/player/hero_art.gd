@@ -1,6 +1,6 @@
 class_name HeroArt
 extends RefCounted
-## Original directional art, including one prototype walk cycle.
+## Original directional art and four prototype walk cycles.
 ## The foot anchor stays on the existing player position, collision and Y-sort origin.
 
 const SCALE := 44.0 / 192.0
@@ -20,15 +20,36 @@ const WALK_DOWN := [
 	preload("res://assets/environment/d04b-walk/hero_walk_down_02.png"),
 	preload("res://assets/environment/d04b-walk/hero_walk_down_03.png")
 ]
+const WALK_UP := [
+	preload("res://assets/environment/d04b-walk/hero_walk_up_00.png"),
+	preload("res://assets/environment/d04b-walk/hero_walk_up_01.png"),
+	preload("res://assets/environment/d04b-walk/hero_walk_up_02.png"),
+	preload("res://assets/environment/d04b-walk/hero_walk_up_03.png")
+]
+const WALK_LEFT := [
+	preload("res://assets/environment/d04b-walk/hero_walk_left_00.png"),
+	preload("res://assets/environment/d04b-walk/hero_walk_left_01.png"),
+	preload("res://assets/environment/d04b-walk/hero_walk_left_02.png"),
+	preload("res://assets/environment/d04b-walk/hero_walk_left_03.png")
+]
+const WALK_RIGHT := [
+	preload("res://assets/environment/d04b-walk/hero_walk_right_00.png"),
+	preload("res://assets/environment/d04b-walk/hero_walk_right_01.png"),
+	preload("res://assets/environment/d04b-walk/hero_walk_right_02.png"),
+	preload("res://assets/environment/d04b-walk/hero_walk_right_03.png")
+]
+const WALK_CYCLES := [WALK_DOWN, WALK_UP, WALK_LEFT, WALK_RIGHT]
 ## Conservative visual hull of the directional/step sprites (not a collision shape).
 const BODY := Rect2(-10, -31, 22, 32)
 const HEAD := Vector2(0, -37)
+## Side-step frames have visibly wider boots/arms than the idle art.
+const WALK_SIDE_BODY := Rect2(-14, -31, 29, 32)
 
 
 static func texture_for(direction: int, walk_time := IDLE_TIME) -> Texture2D:
-	# Facing.DOWN is 0; all other facings currently have idle art only.
-	if direction == 0 and walk_time >= 0.0:
-		return WALK_DOWN[int(floor(walk_time * WALK_FPS)) % WALK_DOWN.size()]
+	if walk_time >= 0.0:
+		var cycle: Array = WALK_CYCLES[direction]
+		return cycle[int(floor(walk_time * WALK_FPS)) % cycle.size()]
 	return POSES[direction]
 
 

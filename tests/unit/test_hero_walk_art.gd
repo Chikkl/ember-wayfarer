@@ -1,23 +1,25 @@
 extends GutTest
 
 const PLAYER_SCENE := preload("res://src/player/player.tscn")
+const ACTIONS := ["move_down", "move_up", "move_left", "move_right"]
+const DIRECTIONS := [Vector2.DOWN, Vector2.UP, Vector2.LEFT, Vector2.RIGHT]
 
 
 func after_each() -> void:
-	Input.action_release("move_down")
-	Input.action_release("move_right")
+	for action in ACTIONS:
+		Input.action_release(action)
 
 
-func test_four_down_frames_use_same_pivot_and_6fps() -> void:
+func test_four_direction_cycles_use_same_pivot_and_6fps() -> void:
 	var seen := {}
-	for i in 4:
-		var texture := HeroArt.texture_for(Player.Facing.DOWN, (i + 0.1) / 6.0)
-		assert_eq(texture, HeroArt.WALK_DOWN[i])
-		assert_eq(texture.get_size(), HeroArt.SIZE)
-		seen[texture] = true
-	assert_eq(seen.size(), 4)
-	assert_eq(HeroArt.texture_for(Player.Facing.UP, 0.2), HeroArt.POSES[1])
-	assert_eq(HeroArt.texture_for(Player.Facing.DOWN), HeroArt.POSES[0])
+	for direction in 4:
+		for i in 4:
+			var texture := HeroArt.texture_for(direction, (i + 0.1) / 6.0)
+			assert_eq(texture, HeroArt.WALK_CYCLES[direction][i])
+			assert_eq(texture.get_size(), HeroArt.SIZE)
+			seen[texture] = true
+		assert_eq(HeroArt.texture_for(direction), HeroArt.POSES[direction])
+	assert_eq(seen.size(), 16)
 	assert_eq(HeroArt.next_walk_time(-1, true, 0.05), 0.0)
 	assert_eq(HeroArt.next_walk_time(0.5, false, 0.05), HeroArt.IDLE_TIME)
 	assert_almost_eq(HeroArt.next_walk_time(0.6, true, 0.1), 0.7 - 4.0 / 6.0, 0.001)
@@ -26,18 +28,49 @@ func test_four_down_frames_use_same_pivot_and_6fps() -> void:
 	)
 
 
-func test_actual_down_movement_animates_but_idle_help_rest_and_right_do_not() -> void:
+func test_actual_all_direction_motion_changes_cycle_and_resets_phase() -> void:
 	var hero: Player = PLAYER_SCENE.instantiate()
 	hero.static_world_art = true
 	add_child_autofree(hero)
 	await wait_physics_frames(2)
 	assert_eq(hero.art_texture(), HeroArt.POSES[0])
+	var last := -1
+	for direction in [0, 3, 1, 2]:
+		if last >= 0:
+			Input.action_release(ACTIONS[last])
+		var start := hero.position
+		Input.action_press(ACTIONS[direction])
+		# Acceleration may preserve the old displacement briefly. New direction
+		# must start idle or at frame 0, not inherit the previous phase.
+		var first: Texture2D = null
+		for i in 12:
+			await wait_physics_frames(1)
+			if hero.art_texture() in HeroArt.WALK_CYCLES[direction]:
+				first = hero.art_texture()
+				break
+		assert_eq(first, HeroArt.WALK_CYCLES[direction][0])
+		assert_eq(int(hero.facing), direction)
+		await wait_physics_frames(12)
+		assert_has(HeroArt.WALK_CYCLES[direction], hero.art_texture())
+		assert_ne(hero.art_texture(), HeroArt.WALK_CYCLES[direction][0])
+		assert_gt((hero.position - start).dot(DIRECTIONS[direction]), 0.0)
+		if direction in [Player.Facing.LEFT, Player.Facing.RIGHT]:
+			assert_eq(hero.visual_body(), HeroArt.WALK_SIDE_BODY)
+		last = direction
+	Input.action_release(ACTIONS[last])
+	await wait_physics_frames(1)
+	assert_eq(hero.art_texture(), HeroArt.POSES[last])
+	assert_eq(hero.visual_body(), HeroArt.BODY)
+
+
+func test_help_rest_idle_reset_walk() -> void:
+	var hero: Player = PLAYER_SCENE.instantiate()
+	hero.static_world_art = true
+	add_child_autofree(hero)
+	await wait_physics_frames(2)
 	Input.action_press("move_down")
-	await wait_physics_frames(5)
-	assert_gt(hero.position.y, 0.0)
-	assert_has(HeroArt.WALK_DOWN, hero.art_texture())
 	await wait_physics_frames(12)
-	assert_ne(hero.art_texture(), HeroArt.WALK_DOWN[0])
+	assert_has(HeroArt.WALK_DOWN, hero.art_texture())
 	hero.help_open = true
 	await wait_physics_frames(2)
 	assert_eq(hero.art_texture(), HeroArt.POSES[0])
@@ -51,29 +84,40 @@ func test_actual_down_movement_animates_but_idle_help_rest_and_right_do_not() ->
 	await wait_physics_frames(2)
 	assert_false(hero.is_resting)
 	assert_eq(hero.art_texture(), HeroArt.WALK_DOWN[0])
-	Input.action_release("move_down")
-	Input.action_press("move_right")
-	await wait_physics_frames(2)
-	assert_eq(hero.art_texture(), HeroArt.POSES[Player.Facing.RIGHT])
 
 
-func test_down_input_against_solid_wall_is_idle_without_displacement() -> void:
+func test_all_direction_inputs_against_solid_walls_are_idle_without_displacement() -> void:
 	var world := Node2D.new()
 	add_child_autofree(world)
 	var hero: Player = PLAYER_SCENE.instantiate()
 	hero.static_world_art = true
 	world.add_child(hero)
-	var wall := StaticBody2D.new()
-	wall.position = Vector2(0, 48)
-	var collider := CollisionShape2D.new()
-	var shape := RectangleShape2D.new()
-	shape.size = Vector2(240, 16)
-	collider.shape = shape
-	wall.add_child(collider)
-	world.add_child(wall)
+	for direction: Vector2 in DIRECTIONS:
+		var wall := StaticBody2D.new()
+		wall.position = direction * 48.0
+		var collider := CollisionShape2D.new()
+		var shape := RectangleShape2D.new()
+		shape.size = Vector2(240, 16) if direction.x == 0.0 else Vector2(16, 240)
+		collider.shape = shape
+		wall.add_child(collider)
+		world.add_child(wall)
 	await wait_physics_frames(2)
-	Input.action_press("move_down")
-	await wait_physics_frames(60)
-	assert_almost_eq(hero.get_position_delta().y, 0.0, 0.001)
-	assert_eq(hero.art_texture(), HeroArt.POSES[0])
-	assert_gt(hero.position.y, 10.0)
+	for direction in 4:
+		hero.position = Vector2.ZERO
+		hero.velocity = Vector2.ZERO
+		await wait_physics_frames(2)
+		Input.action_press(ACTIONS[direction])
+		await wait_physics_frames(60)
+		assert_almost_eq(hero.get_position_delta(), Vector2.ZERO, Vector2.ONE * 0.001)
+		assert_eq(hero.art_texture(), HeroArt.POSES[direction])
+		assert_gt(hero.position.dot(DIRECTIONS[direction]), 10.0)
+		Input.action_release(ACTIONS[direction])
+
+
+func test_legacy_actual_movement_never_advances_art_clock() -> void:
+	var hero: Player = PLAYER_SCENE.instantiate()
+	add_child_autofree(hero)
+	Input.action_press("move_up")
+	await wait_physics_frames(12)
+	assert_lt(hero.position.y, 0.0)
+	assert_eq(hero.art_texture(), HeroArt.POSES[Player.Facing.UP])

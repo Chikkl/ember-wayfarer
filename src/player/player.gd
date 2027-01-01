@@ -91,6 +91,7 @@ var _hit_flash := 0.0
 var _level_flash := 0.0
 ## Visual-only clock; negative means idle. Reset on state/direction changes.
 var _walk_art_time := HeroArt.IDLE_TIME
+var _walk_art_facing := -1
 
 
 func _ready() -> void:
@@ -572,6 +573,12 @@ func has_visible_bundle() -> bool:
 
 func visual_body() -> Rect2:
 	if static_world_art:
+		if (
+			_walk_art_time >= 0.0
+			and _walk_art_facing == facing
+			and facing in [Facing.LEFT, Facing.RIGHT]
+		):
+			return HeroArt.WALK_SIDE_BODY
 		return HeroArt.BODY
 	if is_resting:
 		return Rect2(-9, -14, 18, 12)
@@ -594,23 +601,29 @@ func visual_head() -> Vector2:
 	return Vector2(0, -32)
 
 
-## Use the actual displacement reported by move_and_slide, not key presses
-## alone: a blocked player, resting player or other direction uses idle art.
+## Use actual displacement from move_and_slide, not key presses alone.
+## Animate only when current facing, requested movement and actual movement
+## agree; blocked movement, rest or a direction change resets the visual clock.
 func _update_walk_art(delta: float, input: Vector2, blocked: bool) -> void:
+	var displacement := get_position_delta()
 	var walking := (
 		static_world_art
 		and not blocked
 		and not is_resting
-		and input.y > 0.0
-		and facing_for(input, Facing.DOWN) == Facing.DOWN
-		and facing == Facing.DOWN
-		and get_position_delta().y > 0.001
+		and input != Vector2.ZERO
+		and facing_for(input, facing) == facing
+		and displacement.length_squared() > 0.000001
+		and facing_for(displacement, facing) == facing
 	)
+	if not walking or _walk_art_facing != facing:
+		_walk_art_time = HeroArt.IDLE_TIME
+	_walk_art_facing = facing if walking else -1
 	_walk_art_time = HeroArt.next_walk_time(_walk_art_time, walking, delta)
 
 
 func art_texture() -> Texture2D:
-	return HeroArt.texture_for(facing, _walk_art_time)
+	var time := _walk_art_time if _walk_art_facing == facing else HeroArt.IDLE_TIME
+	return HeroArt.texture_for(facing, time)
 
 
 func _draw() -> void:
