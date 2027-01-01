@@ -41,17 +41,19 @@ func is_depleted() -> bool:
 	return hits_left <= EPSILON
 
 
-## The tool to work this node with: the strongest fitting one in [param inventory],
+## The strongest fitting tool in the quick row, or across the whole inventory
+## when include_backpack is true (used only to explain unavailable tools),
 ## the no-tool id for hands and pickup, or "" if nothing fits.
 ## [param tools] are the rows of data/tools.csv.
-func best_tool(inventory: Inventory, tools: Dictionary) -> String:
+func best_tool(inventory: Inventory, tools: Dictionary, include_backpack := false) -> String:
 	if tool_id in NO_TOOL:
 		return tool_id
 	var best := ""
 	var best_power := 0.0
+	var end := inventory.slots.size() if include_backpack else inventory.hotbar_count()
 	for id: String in [tool_id] + alt_tool_ids:
 		var power := float(tools[id].power)
-		if inventory.count(id) > 0 and power > best_power:
+		if inventory.count_in_range(id, 0, end) > 0 and power > best_power:
 			best = id
 			best_power = power
 	return best

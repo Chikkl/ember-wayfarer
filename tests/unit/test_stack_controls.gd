@@ -20,8 +20,12 @@ func before_each() -> void:
 	player = hud.player
 	bar = hud.inventory_bar()
 	player.set_physics_process(false)
+	# These input tests drive HUD physics explicitly. Do not let stale
+	# just-pressed actions from another test toggle a new scene on a tick.
+	hud.set_physics_process(false)
 	hud.hide_text()
 	player.inventory.add("stick", 5)
+	await wait_physics_frames(2)
 	await wait_process_frames(2)
 
 
@@ -291,3 +295,90 @@ func test_meter_and_comfort_hover_suppressed_during_drag_and_meter_blocks_releas
 	assert_false(badge._drag_active)
 	badge.mouse_entered.emit()
 	assert_true(badge._hovered)
+
+
+func test_hotbar_backpack_ui_drag_preserves_absolute_slots_and_items() -> void:
+	hud.toggle_inventory()
+	assert_true(bar.expanded)
+	_drag_start(true)
+	var at := bar.slot_center(8)
+	_move(at)
+	_click(at, true, MOUSE_BUTTON_WHEEL_UP)
+	_release(at)
+	assert_eq(player.inventory.slots[0].count, 1)
+	assert_eq(player.inventory.slots[8].count, 4)
+	hud.toggle_inventory()
+	assert_false(bar.expanded)
+	assert_eq(bar.slot_rect(8), Rect2())
+	assert_eq(player.inventory.count("stick"), 5)
+	hud.toggle_inventory()
+	var backpack := bar.slot_center(8)
+	_click(backpack, true)
+	_move(backpack + Vector2(20, -20))
+	_release(bar.slot_center(0))
+	assert_true(player.inventory.slots[8].is_empty())
+	assert_eq(player.inventory.slots[0].count, 5)
+	assert_eq(_piles().size(), 0)
+
+
+func test_inventory_key_cancels_drag_before_physics_and_collapses() -> void:
+	hud.toggle_inventory()
+	_drag_start()
+	var key := InputEventKey.new()
+	key.physical_keycode = KEY_I
+	key.keycode = KEY_I
+	key.pressed = true
+	viewport.push_input(key, true)
+	assert_false(bar.is_dragging())
+	key.pressed = false
+	viewport.push_input(key, true)
+	_release(Vector2(640, 350))
+	Input.action_press("inventory")
+	hud._physics_process(0.0)
+	Input.action_release("inventory")
+	assert_false(bar.expanded)
+	assert_eq(player.inventory.count("stick"), 5)
+	assert_eq(_piles().size(), 0)
+
+
+func test_basket_expands_and_restores_prior_state_or_i_closes_both() -> void:
+	var basket := Building.blueprint("basket", Vector2(50, 50))
+	player.get_parent().add_child(basket)
+	basket.complete()
+	assert_false(bar.expanded)
+	player._open_basket(basket)
+	assert_true(bar.expanded)
+	assert_true(hud.basket_panel().visible)
+	assert_lt(hud.basket_panel().get_global_rect().end.y, bar.get_global_rect().position.y)
+	player.close_basket()
+	assert_false(bar.expanded)
+	hud.toggle_inventory()
+	player._open_basket(basket)
+	var old_position := player.position
+	player.position = Vector2(300, 300)
+	player._keep_basket_open()
+	assert_null(player.open_basket)
+	assert_true(bar.expanded, "Walking away restores an already-open backpack")
+	player.position = old_position
+	player._open_basket(basket)
+	hud.toggle_inventory()
+	assert_false(bar.expanded)
+	assert_null(player.open_basket)
+	assert_false(hud.basket_panel().visible)
+
+
+func test_help_escape_and_other_screens_close_backpack_and_basket() -> void:
+	var basket := Building.blueprint("basket", Vector2(50, 50))
+	player.get_parent().add_child(basket)
+	basket.complete()
+	for action in ["help", "ui_cancel", "tree", "craft", "build"]:
+		if not bar.expanded:
+			hud.toggle_inventory()
+		player._open_basket(basket)
+		assert_true(bar.expanded)
+		Input.action_press(action)
+		hud._physics_process(0.0)
+		Input.action_release(action)
+		assert_false(bar.expanded, action)
+		assert_null(player.open_basket, action)
+		assert_false(hud.basket_panel().visible, action)

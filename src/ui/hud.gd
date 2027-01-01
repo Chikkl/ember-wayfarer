@@ -10,6 +10,8 @@ const BANNER_TIME := 5.0
 @export var player: Player
 @export var build_mode: BuildMode
 
+var _backpack_was_open := false
+
 @onready var _comfort_badge: ComfortBadge = $Comfort
 @onready var _stamina_meter: StaminaMeter = $Stamina
 @onready var _help_button: Button = $HelpButton
@@ -63,16 +65,20 @@ func _ready() -> void:
 func _physics_process(_delta: float) -> void:
 	if Input.is_action_just_pressed("help"):
 		toggle_help()
+	elif Input.is_action_just_pressed("inventory"):
+		toggle_inventory()
 	elif Input.is_action_just_pressed("tree"):
+		_close_inventory_ui()
 		_help.hide()
 		_craft_menu.close()
 		_tree_screen.toggle()
 	elif Input.is_action_just_pressed("craft"):
+		_close_inventory_ui()
 		_help.hide()
 		_tree_screen.hide()
 		_craft_menu.toggle()
 	elif Input.is_action_just_pressed("build"):
-		_cancel_drags()
+		_close_inventory_ui()
 		_help.hide()
 		_tree_screen.hide()
 		_craft_menu.close()
@@ -81,24 +87,40 @@ func _physics_process(_delta: float) -> void:
 		else:
 			build_mode.start_dismantle()
 	elif Input.is_action_just_pressed("ui_cancel"):
-		_cancel_drags()
+		_close_inventory_ui()
 		_help.hide()
 		_tree_screen.hide()
 		_craft_menu.close()
 		build_mode.stop()
-		player.close_basket()
+
+
+func _close_inventory_ui() -> void:
+	_cancel_drags()
+	player.close_basket()
+	_inventory_bar.set_expanded(false)
+
+
+func toggle_inventory() -> void:
+	_cancel_drags()
+	if player.open_basket != null:
+		_close_inventory_ui()
+		return
+	_help.hide()
+	_tree_screen.hide()
+	_craft_menu.close()
+	build_mode.stop()
+	_inventory_bar.set_expanded(not _inventory_bar.expanded)
 
 
 ## One screen at a time: help closes competing menus and cancels placement.
 func toggle_help() -> void:
-	_cancel_drags()
+	_close_inventory_ui()
 	if _help.visible:
 		_help.hide()
 		return
 	_tree_screen.hide()
 	_craft_menu.close()
 	build_mode.stop()
-	player.close_basket()
 	_help.show()
 
 
@@ -132,13 +154,19 @@ func _cancel_drags() -> void:
 
 func _open_basket(basket: Building) -> void:
 	_cancel_drags()
+	_backpack_was_open = _inventory_bar.expanded
 	_help.hide()
-	_basket_panel.open(basket.storage)
+	_tree_screen.hide()
+	_craft_menu.close()
+	build_mode.stop()
+	_inventory_bar.set_expanded(true)
+	_basket_panel.open(basket.storage, _inventory_bar.size.y)
 
 
 func _close_basket() -> void:
 	_cancel_drags()
 	_basket_panel.hide()
+	_inventory_bar.set_expanded(_backpack_was_open)
 
 
 func _can_use_slots() -> bool:

@@ -110,3 +110,48 @@ func test_a_step_cancels_crafting_and_keeps_the_materials() -> void:
 	await wait_seconds(2.0)
 	assert_eq(player.inventory.count("chopper"), 0)
 	assert_eq(player.inventory.count("stone"), 2)
+
+
+func test_hotbar_tool_removed_mid_hold_stops_without_an_extra_hit_until_next_press() -> void:
+	player.inventory.add("stone_axe")
+	var tree := _place("tree")
+	Input.action_press("interact")
+	await wait_physics_frames(2)
+	assert_eq(tree.harvest.hits_left, 5.0)
+	assert_eq(SlotMoves.move(player.inventory, 0, player.inventory, 8), 1)
+	await wait_physics_frames(50)
+	assert_eq(tree.harvest.hits_left, 5.0, "Held E must not strike with a hidden tool")
+	assert_eq(SlotMoves.move(player.inventory, 8, player.inventory, 0), 1)
+	await wait_physics_frames(10)
+	assert_eq(tree.harvest.hits_left, 5.0, "Restoring the tool needs a new E press")
+	Input.action_release("interact")
+	await wait_physics_frames(2)
+	await _hold_interact(0.1)
+	assert_eq(tree.harvest.hits_left, 4.0)
+
+
+func test_hidden_tool_hint_and_free_pickup() -> void:
+	player.inventory.slots[8] = {"item_id": "stone_axe", "count": 1}
+	var tree := _place("tree")
+	var before := player.stamina.value
+	await _hold_interact(0.1)
+	assert_eq(tree.harvest.hits_left, 6.0)
+	assert_eq(player.stamina.value, before)
+	var hints := world.get_children().filter(func(node: Node) -> bool: return node is FloatingText)
+	assert_eq(hints.size(), 1)
+	if hints.size() == 1:
+		assert_eq(hints[0].text, Player.BACKPACK_TOOL_HINT)
+	tree.queue_free()
+	await wait_physics_frames(2)
+	_place("ground_stick")
+	await _hold_interact(0.1)
+	assert_eq(player.inventory.count("stick"), 1)
+	assert_eq(player.stamina.value, before)
+
+
+func test_weaker_hot_tool_wins_over_hidden_axe() -> void:
+	player.inventory.slots[7] = {"item_id": "chopper", "count": 1}
+	player.inventory.slots[8] = {"item_id": "stone_axe", "count": 1}
+	var tree := _place("tree")
+	await _hold_interact(0.1)
+	assert_almost_eq(tree.harvest.hits_left, 5.6, 0.001)

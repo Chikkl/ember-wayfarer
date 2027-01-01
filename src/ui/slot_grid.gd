@@ -38,7 +38,7 @@ signal quick_move_requested(index: int)
 ## Also emitted for pending gestures, to suppress unrelated hover panels.
 signal drag_state_changed
 
-const COLUMNS := 8
+const COLUMNS := Inventory.HOTBAR_SLOTS
 const SLOT_PX := 40.0
 const GAP_PX := 4.0
 const FONT_SIZE := 12
@@ -103,7 +103,20 @@ func _get_tooltip(at_position: Vector2) -> String:
 func show_inventory(slots_of: Inventory) -> void:
 	cancel_drag()
 	inventory = slots_of
-	var rows := ceili(float(inventory.slots.size()) / COLUMNS)
+	_resize_to_visible_slots()
+
+
+## Display order maps to absolute indices in one Inventory. Other grids keep
+## their original storage order; the player bar may omit or reorder a row.
+func visible_slot_indices() -> Array[int]:
+	var indices: Array[int] = []
+	if inventory != null:
+		indices.assign(range(inventory.slots.size()))
+	return indices
+
+
+func _resize_to_visible_slots() -> void:
+	var rows := ceili(float(visible_slot_indices().size()) / COLUMNS)
 	size = Vector2(grid_width(), _slots_top() + rows * (SLOT_PX + GAP_PX))
 
 
@@ -112,8 +125,11 @@ static func grid_width() -> float:
 
 
 func slot_rect(index: int) -> Rect2:
-	var column := index % COLUMNS
-	var row := floori(float(index) / COLUMNS)
+	var display_index := visible_slot_indices().find(index)
+	if display_index < 0:
+		return Rect2()
+	var column := display_index % COLUMNS
+	var row := floori(float(display_index) / COLUMNS)
 	var top_left := Vector2(column * (SLOT_PX + GAP_PX), _slots_top() + row * (SLOT_PX + GAP_PX))
 	return Rect2(top_left, Vector2(SLOT_PX, SLOT_PX))
 
@@ -122,7 +138,7 @@ func slot_rect(index: int) -> Rect2:
 func slot_at(point: Vector2) -> int:
 	if inventory == null:
 		return -1
-	for i in inventory.slots.size():
+	for i in visible_slot_indices():
 		if slot_rect(i).has_point(point):
 			return i
 	return -1
@@ -130,7 +146,7 @@ func slot_at(point: Vector2) -> int:
 
 ## Center of slot [param index] on the screen, for capture mode clicks.
 func slot_center(index: int) -> Vector2:
-	return get_global_transform() * slot_rect(index).get_center()
+	return get_global_transform_with_canvas() * slot_rect(index).get_center()
 
 
 ## Height of the header above the slots.
@@ -178,7 +194,7 @@ func _begin_stack(index: int, split: bool, at: Vector2) -> void:
 func _source_valid() -> bool:
 	if not _allowed() or inventory != _source_inventory or _dragging_index < 0:
 		return false
-	if _dragging_index >= inventory.slots.size():
+	if _dragging_index not in visible_slot_indices():
 		return false
 	var slot := inventory.slots[_dragging_index]
 	return slot.get("item_id") == _source_item and slot.get("count") == _source_count
@@ -226,6 +242,7 @@ func _input(event: InputEvent) -> void:
 	if (
 		event.is_action_pressed("ui_cancel")
 		or event.is_action_pressed("help")
+		or event.is_action_pressed("inventory")
 		or event.is_action_pressed("tree")
 		or event.is_action_pressed("craft")
 		or event.is_action_pressed("build")
@@ -287,7 +304,7 @@ func _draw() -> void:
 		return
 	var font := ThemeDB.fallback_font
 	_draw_header(font)
-	for i in inventory.slots.size():
+	for i in visible_slot_indices():
 		var rect := slot_rect(i)
 		draw_rect(rect, SLOT_COLOR)
 		draw_rect(rect, SLOT_BORDER_COLOR, false, 1.0)

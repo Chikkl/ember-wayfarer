@@ -31,6 +31,7 @@ const FIST_TOOLS: Array[String] = ["chopper"]
 const HINT_COLOR := Color("ffb37a")
 ## One hint for any missing tool: tools change as crafting grows, the hint stays.
 const NEED_TOOL_HINT := "нужен инструмент"
+const BACKPACK_TOOL_HINT := "Переложите инструмент\nв быстрый доступ (I)"
 const BUNDLE_COLOR := Color("9b7a4c")
 ## Geometry of the visible placeholder, shared by rendering and occlusion.
 const HEAD_RADIUS := 7.0
@@ -272,16 +273,17 @@ func _gather(delta: float) -> void:
 		_gain_xp(Progression.loot_xp(loot, _items), _target.position + Vector2(0, -44))
 
 
-## Work needs a fitting tool in the inventory, the strongest one is taken.
+## Work needs a fitting tool in the hotbar, the strongest eligible one is taken.
 ## Without it the player only pushes the node. Rules: docs/systems/gathering.md, "Инструменты".
 func _start_work(node: ResourceNode) -> void:
 	var tool_id := node.harvest.best_tool(inventory, _tools)
 	if tool_id.is_empty():
 		node.push()
 		_hit_flash = HIT_FLASH_TIME
-		FloatingText.spawn(
-			get_parent(), node.position + Vector2(0, -44), NEED_TOOL_HINT, HINT_COLOR
-		)
+		var hint := NEED_TOOL_HINT
+		if not node.harvest.best_tool(inventory, _tools, true).is_empty():
+			hint = BACKPACK_TOOL_HINT
+		FloatingText.spawn(get_parent(), node.position + Vector2(0, -44), hint, HINT_COLOR)
 		return
 	_target = node
 	_tool = ToolStats.new(tool_id, _tools, _hands_interval)

@@ -239,3 +239,13 @@ func test_what_does_not_fit_falls_on_the_ground() -> void:
 	assert_eq(player.inventory.count("log"), 7, "74 of 75: the log does not fit")
 	var piles := world.get_children().filter(func(node: Node) -> bool: return node is GroundItem)
 	assert_eq(piles.size(), 1)
+
+
+func test_blueprint_accepts_materials_from_backpack_cells() -> void:
+	var basket := _blueprint("basket")
+	inventory.slots[8] = {"item_id": "stick", "count": 6}
+	inventory.slots[9] = {"item_id": "plait", "count": 2}
+	inventory.slots[10] = {"item_id": "leaves", "count": 6}
+	assert_eq(basket.deliver_from(inventory), {"stick": 6, "plait": 2, "leaves": 6})
+	assert_true(basket.has_all_materials())
+	assert_true(inventory.is_empty())
