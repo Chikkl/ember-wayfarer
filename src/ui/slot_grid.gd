@@ -16,7 +16,7 @@ class StackPreview:
 
 	func _draw() -> void:
 		draw_rect(Rect2(Vector2.ZERO, SlotGrid.PREVIEW_SIZE), Color(0.06, 0.07, 0.06, 0.92))
-		ItemIcon.draw(self, item_id, Vector2(24, 29), SlotGrid.ICON_SCALE)
+		ItemIcon.draw_ui(self, item_id, Vector2(24, 21))
 		var font := ThemeDB.fallback_font
 		draw_string(font, Vector2(52, 23), str(count), HORIZONTAL_ALIGNMENT_LEFT, -1, 15)
 		draw_string(
@@ -42,7 +42,6 @@ const COLUMNS := Inventory.HOTBAR_SLOTS
 const SLOT_PX := 40.0
 const GAP_PX := 4.0
 const FONT_SIZE := 12
-const ICON_SCALE := 2.0
 const SLOT_COLOR := Color(0.1, 0.1, 0.1, 0.55)
 const SLOT_BORDER_COLOR := Color(1, 1, 1, 0.15)
 
@@ -313,7 +312,7 @@ func _draw() -> void:
 		var slot := inventory.slots[i]
 		if slot.is_empty():
 			continue
-		ItemIcon.draw(self, slot.item_id, rect.get_center() + Vector2(0, 8), ICON_SCALE)
+		ItemIcon.draw_ui(self, slot.item_id, rect.get_center())
 		if slot.count > 1:
 			_draw_text(font, rect.end - Vector2(14, 4), str(slot.count))
 
