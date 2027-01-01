@@ -444,6 +444,12 @@ func _take_back(materials: Dictionary, at: Vector2, bridge := false) -> void:
 				var parent := get_parent() as Node2D
 				pile.land_at = parent.to_local(FirstTrail.refund_spot(global_position, piles))
 				pile.position = pile.land_at
+			elif build_mode != null and build_mode.world_bounds.has_area():
+				# A footprint can end exactly at the finite v4 border. Keep both
+				# the hop origin and the refund within reach of the player's feet.
+				var inner := build_mode.world_bounds.grow(-8.0)
+				pile.position = pile.position.clamp(inner.position, inner.end)
+				pile.land_at = pile.land_at.clamp(inner.position, inner.end)
 			piles += 1
 			pile.wait_for_player_to_leave = true
 			get_parent().add_child(pile)

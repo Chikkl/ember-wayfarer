@@ -38,6 +38,8 @@ const BAR_COLOR := Color("f2d16b")
 @export var node_id := "tree"
 
 var harvest: NodeHarvest
+## Empty in historical profiles. Respawns and loot remain reachable at v4 borders.
+var world_bounds := Rect2()
 ## The player's current target: drawn with a ring at the base.
 var highlighted := false:
 	set(value):
@@ -147,6 +149,8 @@ func _zone_point() -> Vector2:
 
 
 func _is_free(point: Vector2) -> bool:
+	if world_bounds.has_area() and not world_bounds.has_point(point):
+		return false
 	if get_tree().get_first_node_in_group(FirstTrail.GROUP) != null and FirstTrail.reserved(point):
 		return false
 	var player: Node2D = get_tree().get_first_node_in_group(Player.GROUP)
@@ -193,6 +197,9 @@ func _drop(item_id: String) -> void:
 		var angle := _rng.randf() * TAU
 		var distance := _rng.randf_range(DROP_DISTANCE_TILES.x, DROP_DISTANCE_TILES.y)
 		item.land_at += Vector2(cos(angle), sin(angle) * 0.6) * distance * Units.TILE_PX
+	if world_bounds.has_area():
+		var inner := world_bounds.grow(-8.0)
+		item.land_at = item.land_at.clamp(inner.position, inner.end)
 	get_parent().add_child(item)
 
 

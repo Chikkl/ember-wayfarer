@@ -27,29 +27,98 @@ const DECOR := {
 	"heath": [[MEADOW_FLOWERS, 0.2178], [MEADOW_GRASS, 0.2115]],
 }
 
+
+## Resident per-chunk draw commands: renderer culls distant CanvasItems. Only
+## the currently approached chunks are baked; old ones remain intact.
+class TerrainChunk:
+	extends Node2D
+
+	var texture: ImageTexture
+
+	func _draw() -> void:
+		# Texel centers are global lattice samples, including both shared edges.
+		# Half-texel crop makes the two adjacent textures meet at the same sample.
+		var span := float(WorldLayout.CHUNK_PX) / TERRAIN_STEP
+		draw_texture_rect_region(
+			texture,
+			Rect2(Vector2.ZERO, Vector2.ONE * WorldLayout.CHUNK_PX),
+			Rect2(Vector2(0.5, 0.5), Vector2.ONE * span),
+			Color.WHITE,
+			false,
+			false
+		)
+
+
+## Decals have their own CanvasItems, above every terrain texture but below
+## the world. Their sprites can extend across chunk boundaries without clipping.
+class DecorChunk:
+	extends Node2D
+
+	var chunk: Vector2i
+	var entries: Array[Dictionary]
+
+	func _draw() -> void:
+		var ground = get_parent().get_parent()
+		for entry in entries:
+			var rng := RandomNumberGenerator.new()
+			rng.seed = entry.seed
+			# Small local polygon coordinates avoid distant-world triangulation
+			# precision loss; the CanvasItem carries the global chunk position.
+			var point := Vector2(entry.point) - position
+			ground._accent(point, entry.kind, rng, self)
+			if float(entry.variant) < 0.62:
+				ground._draw_decor(point, entry.kind, rng, self)
+
+
 var layout: WorldLayout
 var _terrain: ImageTexture
 var _decoration: Array[Dictionary] = []
+var _terrain_chunks: Dictionary = {}
+var _terrain_root: Node2D
+var _decor_root: Node2D
+var _decor_order: Array[Vector2i] = []
 
 
 func setup(world_layout: WorldLayout) -> void:
 	layout = world_layout
 	_terrain = null
 	_decoration.clear()
-	if layout.field != null:
+	for root in [_terrain_root, _decor_root]:
+		if is_instance_valid(root):
+			remove_child(root)
+			root.queue_free()
+	_terrain_root = null
+	_decor_root = null
+	_terrain_chunks.clear()
+	_decor_order.clear()
+	if layout.version == WorldLayout.VERSION:
+		# Equal z-index keeps both under FirstTrail/World. Scene tree order
+		# guarantees that every opaque terrain texture is drawn before any decal.
+		_terrain_root = Node2D.new()
+		_terrain_root.name = "TerrainChunks"
+		add_child(_terrain_root)
+		_decor_root = Node2D.new()
+		_decor_root.name = "DecorChunks"
+		add_child(_decor_root)
+	elif layout.field != null:
 		_bake_terrain()
-		for chunk in WorldLayout.finite_chunks():
+		for chunk in WorldLayout.finite_chunks(layout.version):
 			_decoration.append_array(layout.decor_chunk(chunk))
 	queue_redraw()
 
 
 func _draw() -> void:
-	var half := SIZE_TILES * Units.TILE_PX / 2.0
+	var half := (
+		layout.half
+		if layout != null and layout.version == WorldLayout.VERSION
+		else SIZE_TILES * Units.TILE_PX / 2.0
+	)
 	draw_rect(Rect2(-half, -half, half * 2.0, half * 2.0), BASE)
 	if layout == null:
 		return
 	if layout.field != null:
-		_draw_coordinate_world(half)
+		if layout.version != WorldLayout.VERSION:
+			_draw_coordinate_world(half)
 		return
 	var rng := RandomNumberGenerator.new()
 	rng.seed = layout.seed ^ 0xAEA184
@@ -65,6 +134,46 @@ func _draw() -> void:
 		var point := Vector2(rng.randf_range(-half, half), rng.randf_range(-half, half))
 		if point.distance_to(layout.camp) > 85 and not layout.reserved(point):
 			_accent(point, layout.biome_at(point), rng)
+
+
+## Bake a small texture and its decoration exactly once. No whole-map noise
+## pass or whole-world draw list is required at startup for v4.
+func materialize_chunk(chunk: Vector2i) -> void:
+	if _terrain_chunks.has(chunk) or not layout._chunk_in_world(chunk):
+		return
+	var count := ceili(float(WorldLayout.CHUNK_PX) / TERRAIN_STEP) + 1
+	var image := Image.create_empty(count, count, false, Image.FORMAT_RGB8)
+	var start := Vector2(chunk) * WorldLayout.CHUNK_PX
+	for y in count:
+		for x in count:
+			var point := start + Vector2(x, y) * TERRAIN_STEP
+			var color := field_color(layout.field.sample(point))
+			var clearing := 1.0 - smoothstep(56.0, 100.0, point.distance_to(layout.camp))
+			image.set_pixel(x, y, color.lerp(Color("a6a16c"), clearing * 0.18))
+	var layer := TerrainChunk.new()
+	layer.texture = ImageTexture.create_from_image(image)
+	layer.position = start
+	layer.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	_terrain_chunks[chunk] = layer
+	_terrain_root.add_child(layer)
+	var decals := DecorChunk.new()
+	decals.chunk = chunk
+	decals.position = start
+	decals.entries = layout.decor_chunk(chunk)
+	# One binary insertion per newly materialized chunk; no per-frame sort.
+	# Stable row-major order also resolves decal overlap across neighboring edges.
+	var index := _decor_order.bsearch_custom(chunk, _chunk_before)
+	_decor_order.insert(index, chunk)
+	_decor_root.add_child(decals)
+	_decor_root.move_child(decals, index)
+
+
+static func _chunk_before(a: Vector2i, b: Vector2i) -> bool:
+	return a.y < b.y or (a.y == b.y and a.x < b.x)
+
+
+func materialized_chunk_count() -> int:
+	return _terrain_chunks.size()
 
 
 ## Sample a coarse global lattice once. Linear filtering interpolates the soft
@@ -147,41 +256,51 @@ func _paint_region(region: Dictionary, rng: RandomNumberGenerator) -> void:
 			_draw_decor(point, kind, rng)
 
 
-func _draw_decor(point: Vector2, kind: String, rng: RandomNumberGenerator) -> void:
+func _draw_decor(
+	point: Vector2, kind: String, rng: RandomNumberGenerator, canvas: CanvasItem = null
+) -> void:
+	if canvas == null:
+		canvas = self
 	var choices: Array = DECOR[kind]
 	var entry: Array = choices[rng.randi_range(0, choices.size() - 1)]
 	var scale := float(entry[1]) * rng.randf_range(0.65, 0.95)
 	var rect := Rect2(point - Vector2(64, 112) * scale, Vector2(128, 128) * scale)
-	draw_texture_rect(entry[0], rect, false, Color(1, 1, 1, 0.84))
+	canvas.draw_texture_rect(entry[0], rect, false, Color(1, 1, 1, 0.84))
 
 
-func _accent(point: Vector2, kind: String, rng: RandomNumberGenerator) -> void:
+func _accent(
+	point: Vector2, kind: String, rng: RandomNumberGenerator, canvas: CanvasItem = null
+) -> void:
+	if canvas == null:
+		canvas = self
 	var size := rng.randf_range(3.0, 8.0)
 	match kind:
 		"stone":
 			# Flat broken gravel, visibly distinct from collectible stone nodes.
 			var pebbles := _oval(point, Vector2(size, size * 0.40), rng)
-			draw_colored_polygon(pebbles, Color("8c856d"))
-			draw_line(
+			canvas.draw_colored_polygon(pebbles, Color("8c856d"))
+			canvas.draw_line(
 				point + Vector2(-size * 0.5, -1),
 				point + Vector2(size * 0.4, -2),
 				Color("c4b998"),
 				1
 			)
 		"forest":
-			draw_line(point - Vector2(size, 1), point + Vector2(size, 2), Color("506547"), 1.7)
+			canvas.draw_line(
+				point - Vector2(size, 1), point + Vector2(size, 2), Color("506547"), 1.7
+			)
 			for i in 3:
 				var p := point + Vector2(i * 3 - 3, 0)
-				draw_line(p, p + Vector2(-2, -size), Color("8d9b60"), 1.3)
+				canvas.draw_line(p, p + Vector2(-2, -size), Color("8d9b60"), 1.3)
 		"heath":
 			for i in 3:
 				var p := point + Vector2(i * 3 - 3, rng.randf_range(-3, 3))
-				draw_line(p + Vector2(0, 3), p, Color("78844f"), 1)
-				draw_circle(p, 1.3, Color("d6c789"))
+				canvas.draw_line(p + Vector2(0, 3), p, Color("78844f"), 1)
+				canvas.draw_circle(p, 1.3, Color("d6c789"))
 		_:
 			for i in 3:
 				var p := point + Vector2(i * 3 - 3, 0)
-				draw_line(p, p + Vector2(i - 1, -size * 0.7), Color("71864e"), 1.2)
+				canvas.draw_line(p, p + Vector2(i - 1, -size * 0.7), Color("71864e"), 1.2)
 
 
 static func _oval(
