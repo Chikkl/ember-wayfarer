@@ -45,6 +45,7 @@ func _ready() -> void:
 	world_seed = _choose_seed(args, take)
 	layout = WorldLayout.new(world_seed, world_version, world_version < WorldLayout.V4_VERSION)
 	world_version = layout.version
+	_player.static_world_art = world_version == WorldLayout.VERSION
 	_campfire.position = layout.camp
 	_player.position = layout.camp + Vector2(36, 44)
 	var camera: Camera2D = _player.get_node("Camera")

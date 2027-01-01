@@ -64,6 +64,8 @@ var is_resting := false
 ## Help reads keys for scrolling; suppress active world input, not passive updates.
 var help_open := false
 var facing := Facing.DOWN
+## V5 art prototype: static idle poses, not animation or collision.
+var static_world_art := false
 
 var _move_speed_px: float
 var _accel_time: float
@@ -560,6 +562,8 @@ func has_visible_bundle() -> bool:
 
 
 func visual_body() -> Rect2:
+	if static_world_art:
+		return HeroArt.BODY
 	if is_resting:
 		return Rect2(-9, -14, 18, 12)
 	if stamina.is_exhausted():
@@ -570,6 +574,8 @@ func visual_body() -> Rect2:
 
 
 func visual_head() -> Vector2:
+	if static_world_art:
+		return HeroArt.HEAD
 	if is_resting:
 		return Vector2(0, -20)
 	if stamina.is_exhausted():
@@ -584,13 +590,19 @@ func _draw() -> void:
 	draw_circle(Vector2.ZERO, 10.0, SHADOW_COLOR)
 	draw_set_transform(Vector2.ZERO)
 
-	var body_color := BODY_COLOR.lightened(0.5) if _hit_flash > 0.0 else BODY_COLOR
-	var head := visual_head()
-	if has_visible_bundle():
-		draw_rect(BUNDLE_RECT, BUNDLE_COLOR)
-	draw_rect(visual_body(), body_color)
-	draw_circle(head, HEAD_RADIUS, SKIN_COLOR)
-	_draw_eyes(head)
+	if static_world_art:
+		var tint := Color(1.25, 1.25, 1.25) if _hit_flash > 0.0 else Color.WHITE
+		draw_texture_rect(HeroArt.texture_for(facing), HeroArt.rect(), false, tint)
+		if has_visible_bundle():
+			draw_rect(BUNDLE_RECT, BUNDLE_COLOR)
+	else:
+		var body_color := BODY_COLOR.lightened(0.5) if _hit_flash > 0.0 else BODY_COLOR
+		var head := visual_head()
+		if has_visible_bundle():
+			draw_rect(BUNDLE_RECT, BUNDLE_COLOR)
+		draw_rect(visual_body(), body_color)
+		draw_circle(head, HEAD_RADIUS, SKIN_COLOR)
+		_draw_eyes(head)
 	if _target != null and _tool.id not in NodeHarvest.NO_TOOL:
 		_draw_tool()
 	if crafting.is_busy():
