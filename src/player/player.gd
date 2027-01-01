@@ -106,7 +106,7 @@ func _ready() -> void:
 	progression = Progression.new(GameData.params("progression"))
 	progression.leveled_up.connect(_on_leveled_up)
 	recipe_tree = RecipeTree.new(GameData.table("recipe_tree"))
-	crafting = Crafting.new(GameData.table("recipes"), inventory, recipe_tree)
+	crafting = Crafting.new(GameData.table("recipes"), inventory, recipe_tree, progression)
 	_dismantle_time = float(GameData.params("crafting").dismantle_time)
 	_tools = GameData.table("tools")
 	_hands_interval = float(gathering.hit_interval)
@@ -301,8 +301,12 @@ func _gather(delta: float) -> void:
 	if _work.update(delta, stamina, cost) and _target != null:
 		_hit_flash = HIT_FLASH_TIME
 		facing = facing_for(_target.global_position - global_position, facing)
+		# A felled tree changes to a stump inside hit(); remember the source.
+		var source_id := _target.node_id
 		var loot := _target.hit(_tool.power)
-		_gain_xp(Progression.loot_xp(loot, _items), _target.position + Vector2(0, -44))
+		var base := Progression.loot_xp(loot, _items)
+		var reward := progression.record_mastery("gather", source_id, base)
+		_gain_xp(reward, _target.position + Vector2(0, -44))
 
 
 ## Work needs a fitting tool in the hotbar, the strongest eligible one is taken.
@@ -509,13 +513,15 @@ func _gain_xp(amount: int, at: Vector2, note := "") -> void:
 	progression.add_xp(amount)
 
 
-## A made item flies into the inventory; the first one also gives experience.
+## A made item flies into the inventory; qualifying V5 repetitions also give XP.
 func _finish_craft(result: Dictionary) -> void:
 	if result.is_empty():
 		return
 	var item_name: String = _items[result.item_id].name
 	FloatingText.spawn(get_parent(), position + Vector2(0, -52), "+1 %s" % item_name)
-	_gain_xp(result.xp, position + Vector2(0, -68), " · впервые")
+	_gain_xp(
+		result.xp, position + Vector2(0, -68), " · впервые" if result.get("first", true) else ""
+	)
 
 
 func _on_leveled_up(level: int) -> void:

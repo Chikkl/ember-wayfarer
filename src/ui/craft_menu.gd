@@ -167,7 +167,7 @@ func _draw_row(font: Font, index: int) -> void:
 		draw_rect(bar, PROGRESS_COLOR)
 
 
-## Time and first-time experience, or why the recipe cannot be made.
+## Time and next experience reward, or why the recipe cannot be made.
 func _right_note(recipe_id: String, problem: Crafting.Problem) -> String:
 	match problem:
 		Crafting.Problem.BUILDING:
@@ -175,8 +175,9 @@ func _right_note(recipe_id: String, problem: Crafting.Problem) -> String:
 		Crafting.Problem.SPACE:
 			return "нет места"
 	var note := "%s с" % str(crafting.time(recipe_id)).replace(".", ",")
-	if crafting.is_first(recipe_id):
-		note += " · +%d опыта" % int(crafting.recipes[recipe_id].xp)
+	var reward := crafting.preview_xp(recipe_id)
+	if reward > 0 or crafting.is_first(recipe_id):
+		note += " · +%d опыта" % reward
 	return note
 
 

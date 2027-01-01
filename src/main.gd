@@ -46,6 +46,7 @@ func _ready() -> void:
 	layout = WorldLayout.new(world_seed, world_version, world_version < WorldLayout.V4_VERSION)
 	world_version = layout.version
 	_player.static_world_art = world_version == WorldLayout.VERSION
+	_player.progression.mastery_enabled = world_version == WorldLayout.VERSION
 	_campfire.static_world_art = _player.static_world_art
 	_campfire.position = layout.camp
 	_player.position = layout.camp + Vector2(36, 44)
