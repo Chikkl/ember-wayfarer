@@ -14,6 +14,7 @@ var _max: float
 var _regen: float
 var _regen_delay: float
 var _fatigue_rate: float
+var _fatigue_cost_mult: float
 var _fatigue_floor: float
 var _exhaust_duration: float
 var _exhaust_speed_mult: float
@@ -25,6 +26,7 @@ func _init(params: Dictionary) -> void:
 	_regen = float(params.stamina_regen)
 	_regen_delay = float(params.stamina_regen_delay)
 	_fatigue_rate = float(params.fatigue_rate)
+	_fatigue_cost_mult = maxf(1.0, float(params.fatigue_cost_mult))
 	_fatigue_floor = float(params.fatigue_floor)
 	_exhaust_duration = float(params.exhaust_duration)
 	_exhaust_speed_mult = float(params.exhaust_speed_mult)
@@ -59,6 +61,14 @@ func can_work() -> bool:
 	return value > 0.0 and not is_exhausted()
 
 
+## Work becomes more expensive as fatigue grows, with a data-driven cap.
+func work_cost(base_cost: float) -> float:
+	if max_fatigue() <= 0.0:
+		return base_cost
+	var share := clampf(fatigue / max_fatigue(), 0.0, 1.0)
+	return base_cost * lerpf(1.0, _fatigue_cost_mult, share)
+
+
 ## Spends stamina on one work action. Returns false if work is not possible.
 ## A cost above the remaining stamina empties the bar and starts exhaustion.
 ## A free action (cost 0, like a pickup) always succeeds and changes nothing.
@@ -67,7 +77,7 @@ func spend(cost: float) -> bool:
 		return true
 	if not can_work():
 		return false
-	var spent := minf(cost, value)
+	var spent := minf(work_cost(cost), value)
 	value -= spent
 	fatigue = minf(fatigue + spent * _fatigue_rate, max_fatigue())
 	value = minf(value, available_max())

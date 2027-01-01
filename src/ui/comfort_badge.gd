@@ -1,6 +1,6 @@
 class_name ComfortBadge
 extends Control
-## Camp comfort at the top left: a flame with a number. Outside the camp it fades.
+## Local comfort at the top left: a flame with a number. At zero it fades.
 ## On hover it opens the comfort groups: the best item of each group and what it
 ## adds, so the player sees that one best item per group counts.
 ## Feedback rules: docs/systems/comfort.md, "Обратная связь игроку".
@@ -26,6 +26,7 @@ const WOOD_COLOR := Color("6b4a2e")
 
 var _player: Player
 var _hovered := false
+var _drag_active := false
 var _shown_comfort := -1
 var _pulse := 0.0
 
@@ -35,7 +36,7 @@ func setup(player: Player) -> void:
 	position = Vector2(12, 8)
 	size = BADGE_SIZE
 	mouse_filter = MOUSE_FILTER_STOP
-	mouse_entered.connect(func() -> void: _hovered = true)
+	mouse_entered.connect(func() -> void: _hovered = not _drag_active)
 	mouse_exited.connect(func() -> void: _hovered = false)
 
 
@@ -44,15 +45,10 @@ func center() -> Vector2:
 	return get_global_rect().get_center()
 
 
-func _camp() -> Camp:
-	return get_tree().get_first_node_in_group(Camp.GROUP)
-
-
 func _process(delta: float) -> void:
-	var camp := _camp()
-	if camp == null:
+	if _player == null:
 		return
-	var comfort := camp.comfort()
+	var comfort := _player.current_comfort()
 	if _shown_comfort >= 0 and comfort > _shown_comfort:
 		_pulse = PULSE_TIME
 	_shown_comfort = comfort
@@ -61,31 +57,41 @@ func _process(delta: float) -> void:
 
 
 func _draw() -> void:
-	var camp := _camp()
-	if camp == null or _player == null:
+	if _player == null:
 		return
-	var inside := camp.contains(_player.global_position)
-	var alpha := 1.0 if inside else OUTSIDE_ALPHA
+	var comfort := _player.current_comfort()
+	var alpha := 1.0 if comfort > 0 else OUTSIDE_ALPHA
 	_draw_flame(Vector2(14, 28), 1.0, alpha)
 	var font := ThemeDB.fallback_font
 	var glow := _pulse / PULSE_TIME
 	var color := Color(NUMBER_COLOR.lightened(0.6 * glow), alpha)
 	var number_size := NUMBER_SIZE + roundi(4 * glow)
-	_text(font, Vector2(32, 27), str(camp.comfort()), number_size, color)
+	_text(font, Vector2(32, 27), str(comfort), number_size, color)
 	if _hovered:
-		_draw_panel(font, camp, inside)
+		_draw_panel(font, comfort)
 
 
-## The comfort groups under the badge: the best item of each, or a dash.
-func _draw_panel(font: Font, camp: Camp, inside: bool) -> void:
+## While dragging, no floating comfort panel can look like a world drop target.
+func set_stack_drag_active(active: bool) -> void:
+	_drag_active = active
+	if active:
+		_hovered = false
+	queue_redraw()
+
+
+func blocks_drop_at(point: Vector2) -> bool:
+	var panel := Rect2(0, PANEL_TOP, PANEL_WIDTH, 26 + (GROUP_NAMES.size() + 2) * ROW_HEIGHT)
+	return _hovered and panel.has_point(get_global_transform_with_canvas().affine_inverse() * point)
+
+
+## The local comfort groups: the best item within range, or a dash.
+func _draw_panel(font: Font, comfort: int) -> void:
 	var rows := GROUP_NAMES.size() + 2
 	var panel := Rect2(0, PANEL_TOP, PANEL_WIDTH, 26 + rows * ROW_HEIGHT)
 	draw_rect(panel, PANEL_COLOR)
-	var title := "Комфорт лагеря: %d" % camp.comfort()
-	if not inside:
-		title += " · ты вне лагеря"
+	var title := "Комфорт здесь: %d" % comfort
 	_text(font, Vector2(10, PANEL_TOP + 20), title, FONT_SIZE, Color.WHITE)
-	var best := camp.best_by_group()
+	var best := Camp.best_by_group_at(get_tree(), _player.global_position)
 	var items := GameData.table("comfort_items")
 	var y := PANEL_TOP + 22 + ROW_HEIGHT
 	for group: String in GROUP_NAMES:

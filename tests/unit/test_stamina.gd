@@ -7,6 +7,7 @@ const PARAMS := {
 	"stamina_regen": 25.0,
 	"stamina_regen_delay": 0.8,
 	"fatigue_rate": 0.03,
+	"fatigue_cost_mult": 1.0,
 	"fatigue_floor": 40,
 	"exhaust_duration": 1.5,
 	"exhaust_speed_mult": 0.7,
@@ -152,3 +153,33 @@ func test_floor_above_max_is_reported() -> void:
 	stamina = Stamina.new(params)
 	assert_push_error("fatigue_floor")
 	assert_eq(stamina.max_fatigue(), 0.0, "Fatigue cannot go negative")
+
+
+func test_fatigue_makes_work_costlier_but_does_not_change_fresh_cost() -> void:
+	var params := PARAMS.duplicate()
+	params.fatigue_cost_mult = 2.0
+	stamina = Stamina.new(params)
+	assert_eq(stamina.work_cost(8.0), 8.0)
+	stamina.fatigue = 30.0
+	stamina.value = 70.0
+	assert_eq(stamina.work_cost(8.0), 12.0)
+	assert_true(stamina.spend(8.0))
+	assert_almost_eq(stamina.value, 58.0, EPS)
+	assert_almost_eq(stamina.fatigue, 30.36, EPS)
+	stamina.fatigue = 60.0
+	stamina.value = 40.0
+	assert_eq(stamina.work_cost(8.0), 16.0)
+	assert_true(stamina.spend(8.0), "Fatigue never blocks work")
+	assert_eq(stamina.value, 24.0)
+	stamina.update(30.0, 2.0)
+	assert_eq(stamina.work_cost(8.0), 8.0, "Rest restores the original price")
+
+
+func test_progressive_cost_with_zero_fatigue_capacity() -> void:
+	var params := PARAMS.duplicate()
+	params.fatigue_floor = params.stamina_max
+	params.fatigue_cost_mult = 2.0
+	stamina = Stamina.new(params)
+	assert_eq(stamina.work_cost(8.0), 8.0)
+	assert_true(stamina.spend(8.0))
+	assert_eq(stamina.fatigue, 0.0)

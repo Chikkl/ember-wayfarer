@@ -50,6 +50,8 @@ var _shake := 0.0
 var _bar := 0.0
 var _crown_color := Color("3f7d3a")
 var _crown_radius := 20.0
+var _crown_alpha := 1.0
+var _occlusion_player: Player
 ## Where a stick or a stone lay at the start: the center of its zone.
 var _home := Vector2.ZERO
 ## Seconds until a depleted node comes back as [member _comeback_id]; 0 if it is not waiting.
@@ -67,6 +69,7 @@ func _ready() -> void:
 	_rng.seed = hash(global_position)
 	_crown_color = _crown_color.darkened(_rng.randf_range(0.0, 0.2))
 	_crown_radius = _rng.randf_range(17.0, 23.0)
+	_occlusion_player = get_tree().get_first_node_in_group(Player.GROUP) as Player
 	_become(node_id)
 	set_process(false)
 
@@ -144,13 +147,19 @@ func _zone_point() -> Vector2:
 
 
 func _is_free(point: Vector2) -> bool:
+	if get_tree().get_first_node_in_group(FirstTrail.GROUP) != null and FirstTrail.reserved(point):
+		return false
 	var player: Node2D = get_tree().get_first_node_in_group(Player.GROUP)
 	var player_clearance := PLAYER_CLEARANCE_TILES * Units.TILE_PX
 	if player != null and player.global_position.distance_to(point) < player_clearance:
 		return false
-	for item: ComfortItem in get_tree().get_nodes_in_group(ComfortItem.GROUP):
-		if item.global_position.distance_to(point) < CAMP_ITEM_CLEARANCE_TILES * Units.TILE_PX:
-			return false
+	var clearance := CAMP_ITEM_CLEARANCE_TILES * Units.TILE_PX
+	# Buildings and blueprints count from their edge, so nothing grows under them.
+	# Typed as ComfortItem: a Building type here leaks scripts at exit.
+	for group: String in [ComfortItem.GROUP, Building.BUILDINGS_GROUP]:
+		for item: ComfortItem in get_tree().get_nodes_in_group(group):
+			if item.distance_to(point) < clearance:
+				return false
 	return true
 
 
@@ -161,6 +170,8 @@ func push() -> void:
 
 func _become(id: String) -> void:
 	node_id = id
+	_crown_alpha = 1.0
+	set_physics_process(id == "tree")
 	harvest = NodeHarvest.new(GameData.table("resource_nodes")[id])
 	_base.set_deferred("disabled", id in FLAT_NODES)
 	queue_redraw()
@@ -204,13 +215,42 @@ func _process(delta: float) -> void:
 		set_process(false)
 
 
+func crown_center() -> Vector2:
+	return Vector2(0, -26 - _crown_radius * 0.8)
+
+
+func crown_alpha() -> float:
+	return _crown_alpha
+
+
+func _shake_offset() -> Vector2:
+	return Vector2(sin(_shake * 70.0) * SHAKE_PX * _shake / SHAKE_TIME, 0)
+
+
+func _physics_process(delta: float) -> void:
+	if node_id != "tree":
+		return
+	if not is_instance_valid(_occlusion_player):
+		_occlusion_player = get_tree().get_first_node_in_group(Player.GROUP) as Player
+	var covered := (
+		Occlusion.draws_over(self, _occlusion_player)
+		and Occlusion.covers_circle(
+			_occlusion_player, to_global(crown_center() + _shake_offset()), _crown_radius
+		)
+	)
+	var next := Occlusion.next_alpha(_crown_alpha, covered, delta)
+	if next != _crown_alpha:
+		_crown_alpha = next
+		queue_redraw()
+
+
 func _draw() -> void:
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2(1.0, 0.4))
 	if node_id not in FLAT_NODES:
 		draw_circle(Vector2.ZERO, 14.0, SHADOW_COLOR)
 	if highlighted:
 		draw_arc(Vector2.ZERO, 16.0, 0.0, TAU, 32, HIGHLIGHT_COLOR, 2.0, true)
-	var offset := Vector2(sin(_shake * 70.0) * SHAKE_PX * _shake / SHAKE_TIME, 0)
+	var offset := _shake_offset()
 	draw_set_transform(offset)
 	match node_id:
 		"ground_stick":
@@ -224,9 +264,13 @@ func _draw() -> void:
 			_draw_bush()
 		"tree":
 			draw_rect(Rect2(-4, -26, 8, 26), TRUNK_COLOR)
-			var crown := Vector2(0, -26 - _crown_radius * 0.8)
-			draw_circle(crown, _crown_radius, _crown_color)
-			draw_circle(crown + Vector2(-6, -6), _crown_radius * 0.45, _crown_color.lightened(0.12))
+			var crown := crown_center()
+			draw_circle(crown, _crown_radius, Color(_crown_color, _crown_alpha))
+			draw_circle(
+				crown + Vector2(-6, -6),
+				_crown_radius * 0.45,
+				Color(_crown_color.lightened(0.12), _crown_alpha)
+			)
 		"stump":
 			draw_rect(Rect2(-6, -8, 12, 8), TRUNK_COLOR)
 			draw_set_transform(offset + Vector2(0, -8), 0.0, Vector2(1.0, 0.4))

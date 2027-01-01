@@ -3,8 +3,8 @@ extends RefCounted
 ## Comfort formulas. Rules: docs/systems/comfort.md.
 
 
-## Camp comfort: the best item of each comfort group, summed.
-## [param item_ids] are comfort items inside the camp zone,
+## Local comfort: the best item of each comfort group, summed.
+## [param item_ids] are the comfort items whose radius reaches the point,
 ## [param item_table] is data/comfort_items.csv indexed by id.
 static func compute(item_ids: Array[String], item_table: Dictionary) -> int:
 	var total := 0

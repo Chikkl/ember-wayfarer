@@ -96,3 +96,22 @@ func test_copy_has_its_own_slots() -> void:
 	copy.remove("stone", 2)
 	assert_eq(inventory.count("stone"), 2)
 	assert_eq(copy.count("stone"), 0)
+
+
+func test_hotbar_range_and_backpack_allocation_use_the_same_sixteen_slots() -> void:
+	assert_eq(inventory.hotbar_count(), 8)
+	for i in range(inventory.hotbar_count()):
+		inventory.slots[i] = {"item_id": "stick", "count": 1}
+	assert_eq(inventory.carry_amount("stone", 1), 1)
+	assert_eq(inventory.add("stone"), 1)
+	assert_eq(inventory.slots[8], {"item_id": "stone", "count": 1})
+	assert_eq(inventory.count_in_range("stone", 0, 8), 0)
+	assert_eq(inventory.count_in_range("stone", 8, 16), 1)
+	assert_eq(inventory.count_in_range("stick", 7, 9), 1)
+	assert_eq(inventory.count("stone"), 1)
+	assert_eq(inventory.slots.size(), 16)
+	assert_eq(inventory.carried_weight(), 10.0)
+	assert_eq(inventory.carry_cap(), 75.0)
+	assert_eq(inventory.add("stick", 2), 2)
+	assert_eq(inventory.slots[0].count, 3, "Merge into existing stacks before an empty slot")
+	assert_eq(inventory.carried_weight(), 12.0)
