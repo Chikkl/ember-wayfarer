@@ -55,9 +55,9 @@ func _ready() -> void:
 		_player.recipe_tree.excluded_recipes.append(FirstTrail.BRIDGE)
 	$Ground.setup(layout)
 	if world_version >= WorldLayout.V4_VERSION:
+		# Cover the final viewport transform after other idle callbacks.
+		process_priority = 10
 		if world_version == WorldLayout.VERSION:
-			# Cover the final viewport transform after other idle callbacks.
-			process_priority = 10
 			_set_stream_camera_limits(camera)
 		_add_world_border()
 		_refresh_nearby_chunks()
@@ -169,7 +169,7 @@ func _refresh_nearby_chunks() -> void:
 		or absi(center.y - _current_chunk.y) > 1
 	):
 		_begin_camera_snap(camera)
-	if world_version == WorldLayout.VERSION and radius != _current_radius:
+	if world_version >= WorldLayout.V4_VERSION and radius != _current_radius:
 		camera.force_update_scroll()
 	_current_chunk = center
 	_current_radius = radius
@@ -193,7 +193,7 @@ func _begin_camera_snap(camera: Camera2D) -> void:
 	_restore_camera_smoothing = _restore_camera_smoothing or camera.position_smoothing_enabled
 	camera.position_smoothing_enabled = false
 	_camera_snap_frames = 2
-	if world_version == WorldLayout.VERSION:
+	if world_version >= WorldLayout.V4_VERSION:
 		_player.reset_physics_interpolation()
 		camera.reset_physics_interpolation()
 	_align_camera(camera)
@@ -217,7 +217,7 @@ func _finish_camera_snap() -> void:
 		# No jump remains when returning to the ordinary smoothed camera.
 		camera.position_smoothing_enabled = _restore_camera_smoothing
 		camera.reset_smoothing()
-		if world_version == WorldLayout.VERSION:
+		if world_version >= WorldLayout.V4_VERSION:
 			camera.force_update_scroll()
 		_restore_camera_smoothing = false
 
