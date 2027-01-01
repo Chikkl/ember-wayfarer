@@ -3,7 +3,7 @@ extends StaticBody2D
 ## A resource node in the world: a stick or a stone on the ground, a bush, a tree, a stump.
 ## Collision only at the base, so the player can stand behind a crown thanks to Y-sorting.
 ## Rules: docs/systems/gathering.md. Values: data/resource_nodes.csv.
-## Placeholder graphics until the art pass.
+## V4 resource art is a visual prototype; earlier profiles retain placeholders.
 
 const GROUP := "resource_nodes"
 ## Nodes that lie flat: the player walks over them, their loot goes straight to the player.
@@ -33,10 +33,17 @@ const STONE_COLOR := Color("8c8a86")
 const BUSH_COLOR := Color("4c8a3a")
 const BAR_BACK_COLOR := Color(0.1, 0.1, 0.1, 0.6)
 const BAR_COLOR := Color("f2d16b")
+const ART_CROWN := preload("res://assets/environment/resources/tree_crown.png")
+const ART_TRUNK := preload("res://assets/environment/resources/tree_trunk.png")
+const ART_BUSH := preload("res://assets/environment/resources/bush_full.png")
+const ART_STICK := preload("res://assets/environment/resources/ground_stick.png")
+const ART_STONE := preload("res://assets/environment/resources/ground_stone.png")
 
 ## Row id in data/resource_nodes.csv.
 @export var node_id := "tree"
 
+## Only the V4 art prototype selects these; mechanics and RNG are unchanged.
+var world_art := false
 var harvest: NodeHarvest
 ## Empty in historical profiles. Respawns and loot remain reachable at v4 borders.
 var world_bounds := Rect2()
@@ -254,11 +261,24 @@ func _physics_process(delta: float) -> void:
 func _draw() -> void:
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2(1.0, 0.4))
 	if node_id not in FLAT_NODES:
-		draw_circle(Vector2.ZERO, 14.0, SHADOW_COLOR)
+		if world_art:
+			draw_circle(Vector2.ZERO, 10.0, Color(0, 0, 0, 0.16))
+		else:
+			draw_circle(Vector2.ZERO, 14.0, SHADOW_COLOR)
 	if highlighted:
 		draw_arc(Vector2.ZERO, 16.0, 0.0, TAU, 32, HIGHLIGHT_COLOR, 2.0, true)
 	var offset := _shake_offset()
 	draw_set_transform(offset)
+	if world_art and _draw_world_art():
+		pass
+	else:
+		_draw_placeholder(offset)
+	draw_set_transform(Vector2.ZERO)
+	if _bar > 0.0 and BAR_HEIGHT_PX.has(node_id):
+		_draw_bar(BAR_HEIGHT_PX[node_id])
+
+
+func _draw_placeholder(offset: Vector2) -> void:
 	match node_id:
 		"ground_stick":
 			draw_line(Vector2(-7, -1), Vector2(7, 1), STICK_COLOR, 2.5)
@@ -282,9 +302,43 @@ func _draw() -> void:
 			draw_rect(Rect2(-6, -8, 12, 8), TRUNK_COLOR)
 			draw_set_transform(offset + Vector2(0, -8), 0.0, Vector2(1.0, 0.4))
 			draw_circle(Vector2.ZERO, 6.0, STUMP_TOP_COLOR)
-	draw_set_transform(Vector2.ZERO)
-	if _bar > 0.0 and BAR_HEIGHT_PX.has(node_id):
-		_draw_bar(BAR_HEIGHT_PX[node_id])
+
+
+## Anchor uses the actual alpha contact point from the artist manifest.
+func _paint_sprite(
+	texture: Texture2D, at: Vector2, anchor: Vector2, scale: float, alpha := 1.0
+) -> void:
+	var rect := Rect2(at - anchor * scale, Vector2.ONE * 128.0 * scale)
+	draw_texture_rect(texture, rect, false, Color(1, 1, 1, alpha))
+
+
+## Keep existing hit bars, target ring, shaking, RNG and crown fade; only the art changes.
+func _draw_world_art() -> bool:
+	match node_id:
+		"ground_stick":
+			_paint_sprite(ART_STICK, Vector2.ZERO, Vector2(64, 64), 0.20192)
+		"ground_stone":
+			_paint_sprite(ART_STONE, Vector2(0, -2), Vector2(64, 64), 0.15385)
+		"tree":
+			_paint_sprite(ART_TRUNK, Vector2.ZERO, Vector2(64, 112), 0.40426)
+			_paint_sprite(
+				ART_CROWN,
+				crown_center(),
+				Vector2(64, 64),
+				_crown_radius * 2.0 / 104.0,
+				_crown_alpha
+			)
+		"bush":
+			if harvest.is_depleted():
+				return false
+			# The same foliage shrinks at each hit, leaving the original bare twigs.
+			var fullness := float(harvest.hits_left) / harvest.hits
+			_paint_sprite(
+				ART_BUSH, Vector2.ZERO, Vector2(64, 112), 0.30769 * lerpf(0.55, 1.0, fullness)
+			)
+		_:
+			return false
+	return true
 
 
 ## A full bush is three round leafy blobs; they shrink with every hit, a bare bush is twigs.
