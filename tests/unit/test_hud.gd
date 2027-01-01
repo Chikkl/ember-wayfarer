@@ -15,6 +15,13 @@ func before_each() -> void:
 	hud = scene.get_node("Hud")
 
 
+func after_each() -> void:
+	for action in ["help", "ui_cancel", "move_up", "rest", "interact", "ui_page_down"]:
+		Input.action_release(action)
+	await wait_physics_frames(2)
+	await wait_process_frames(2)
+
+
 func test_help_is_discoverable_and_toggles() -> void:
 	assert_true(InputMap.has_action("help"))
 	var key := InputMap.action_get_events("help")[0] as InputEventKey
@@ -79,3 +86,76 @@ func test_meter_and_help_button_fit_the_viewport() -> void:
 		help.get_global_rect().intersects(meter.get_global_rect()),
 		str(help.get_global_rect(), " meter ", meter.get_global_rect())
 	)
+
+
+func test_help_scroll_and_footer_fit_at_multiple_sizes() -> void:
+	var help: HelpScreen = hud.get_node("Help")
+	var viewport := hud.get_viewport() as SubViewport
+	for dimensions in [Vector2i(1280, 720), Vector2i(800, 600), Vector2i(400, 340)]:
+		viewport.size = dimensions
+		hud.toggle_help()
+		await wait_process_frames(3)
+		var screen := viewport.get_visible_rect()
+		assert_true(
+			screen.encloses(help.get_global_rect()), str(dimensions, help.get_global_rect())
+		)
+		assert_true(help.get_global_rect().encloses(help.footer.get_global_rect()))
+		assert_gt(help.scroll.get_v_scroll_bar().max_value, help.scroll.size.y)
+		assert_false(help.scroll.get_h_scroll_bar().visible)
+		assert_eq(help.scroll.scroll_vertical, 0)
+		Input.action_press("ui_page_down")
+		await wait_physics_frames(2)
+		Input.action_release("ui_page_down")
+		assert_gt(help.scroll.scroll_vertical, 0)
+		await wait_physics_frames(2)
+		assert_true(help.get_global_rect().encloses(help.footer.get_global_rect()))
+		hud.toggle_help()
+
+
+func test_help_prevents_world_actions_while_open() -> void:
+	hud.toggle_help()
+	var player := hud.player
+	var position_before := player.position
+	var rest_before := player.is_resting
+	Input.action_press("move_up")
+	Input.action_press("rest")
+	Input.action_press("interact")
+	await wait_physics_frames(2)
+	Input.action_release("move_up")
+	Input.action_release("rest")
+	Input.action_release("interact")
+	await wait_physics_frames(2)
+	assert_eq(player.position, position_before)
+	assert_eq(player.is_resting, rest_before)
+	assert_true(player.help_open)
+	hud.toggle_help()
+	assert_false(player.help_open)
+
+
+func test_f1_opening_tick_blocks_interaction_rest_and_build_click() -> void:
+	var player := hud.player
+	var basket := Building.blueprint("basket", player.position + Vector2(0, 40))
+	player.get_parent().add_child(basket)
+	basket.complete()
+	await wait_physics_frames(2)
+	Input.action_press("help")
+	Input.action_press("rest")
+	Input.action_press("interact")
+	watch_signals(player)
+	watch_signals(hud.build_mode)
+	hud.build_mode.start("basket")
+	var click := InputEventMouseButton.new()
+	click.pressed = true
+	click.button_index = MOUSE_BUTTON_LEFT
+	click.position = Vector2(150, 150)
+	hud.build_mode._unhandled_input(click)
+	assert_signal_not_emitted(hud.build_mode, "placed")
+	await wait_physics_frames(2)
+	Input.action_release("help")
+	Input.action_release("rest")
+	Input.action_release("interact")
+	assert_true(player.help_open)
+	assert_false(player.is_resting)
+	assert_signal_not_emitted(player, "basket_opened")
+	assert_null(player.open_basket)
+	assert_false(hud.build_mode.active)

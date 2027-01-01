@@ -6,6 +6,23 @@ extends RefCounted
 ## Guide: docs/captures.md, "Режим съёмки".
 
 const ALL := {
+	"help-layout":
+	{
+		"steps":
+		[
+			{"do": "wait", "time": 1.0},
+			{"do": "press", "action": "help"},
+			{"do": "wait", "time": 2.5},
+			{"do": "press", "action": "ui_page_down"},
+			{"do": "wait", "time": 2.5},
+			{"do": "press", "action": "ui_page_down"},
+			{"do": "wait", "time": 2.5},
+			{"do": "press", "action": "ui_page_up"},
+			{"do": "wait", "time": 1.5},
+			{"do": "press", "action": "help"},
+			{"do": "wait", "time": 1.0},
+		],
+	},
 	# Playtest 5, seed 7: an isolated tree near (-4.97, 6.34) tiles.
 	# The hero walks beside, behind, waits, then walks out on the opposite side.
 	"occlusion-route":

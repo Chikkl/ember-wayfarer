@@ -15,6 +15,8 @@
 
 [ext_resource type="Script" path="res://src/ui/stamina_meter.gd" id="13_stamina"]
 
+[ext_resource type="Script" path="res://src/ui/help_screen.gd" id="14_help"]
+
 [node name="Main" type="Node2D"]
 script = ExtResource("1_main")
 
@@ -65,40 +67,4 @@ text = "F1 · Справка"
 [node name="Help" type="PanelContainer" parent="Hud"]
 visible = false
 
-[node name="Margin" type="MarginContainer" parent="Hud/Help"]
-theme_override_constants/margin_left = 22
-theme_override_constants/margin_top = 18
-theme_override_constants/margin_right = 22
-theme_override_constants/margin_bottom = 18
-
-[node name="Content" type="VBoxContainer" parent="Hud/Help/Margin"]
-theme_override_constants/separation = 12
-
-[node name="Title" type="Label" parent="Hud/Help/Margin/Content"]
-theme_override_font_sizes/font_size = 22
-text = "Управление"
-
-[node name="Controls" type="Label" parent="Hud/Help/Margin/Content"]
-text = "WASD / стрелки — движение
-E (нажать) — подобрать или взаимодействовать
-E (удерживать) — работать, строить или разбирать
-R — сесть / встать; движение тоже поднимает героя
-C — крафт · T — дерево рецептов · B — разбор
-I — рюкзак; инструменты работают из нижнего быстрого ряда
-ЛКМ — поставить чертёж · ПКМ — отмена постройки
-ЛКМ (перетянуть) — вся стопка · Ctrl + ЛКМ — половина
-Колесо во время переноса — изменить количество на 1
-Отпустить над ячейкой — переложить, над миром — выбросить
-ПКМ — выбросить один · Shift + ПКМ — всю стопку
-Shift + ЛКМ — переложить стопку между корзиной и сумкой
-Esc — отменить перенос, закрыть меню"
-
-[node name="Rest" type="Label" parent="Hud/Help/Margin/Content"]
-theme_override_colors/font_color = Color(0.82, 0.87, 0.73, 1)
-text = "Усталость ограничивает запас сил и делает работу дороже.
-Сядь (R), чтобы снять усталость. Чем выше комфорт рядом,
-тем быстрее восстанавливаешься."
-
-[node name="Close" type="Button" parent="Hud/Help/Margin/Content"]
-focus_mode = 0
-text = "Закрыть · F1 / Esc"
+script = ExtResource("14_help")

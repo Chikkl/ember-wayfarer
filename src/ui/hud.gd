@@ -30,9 +30,6 @@ func _ready() -> void:
 		Control.PRESET_TOP_RIGHT, Control.PRESET_MODE_KEEP_SIZE, 12
 	)
 	_help_button.pressed.connect(toggle_help)
-	_help.size = _help.get_combined_minimum_size()
-	_help.set_anchors_and_offsets_preset(Control.PRESET_CENTER, Control.PRESET_MODE_KEEP_SIZE)
-	$Help/Margin/Content/Close.pressed.connect(_help.hide)
 	_inventory_bar.setup(player.inventory)
 	_inventory_bar.drop_amount_requested.connect(player.drop_from_slot_amount)
 	_inventory_bar.stack_released.connect(_release_stack.bind(_inventory_bar))
@@ -50,6 +47,7 @@ func _ready() -> void:
 	_basket_panel.visibility_changed.connect(_cancel_drags)
 	_inventory_bar.visibility_changed.connect(_cancel_drags)
 	_help.visibility_changed.connect(_cancel_drags)
+	_help.visibility_changed.connect(_sync_help_modal)
 	_inventory_bar.drag_state_changed.connect(_sync_drag_tooltips)
 	_basket_panel.drag_state_changed.connect(_sync_drag_tooltips)
 	_xp_bar.setup(player.progression)
@@ -92,6 +90,10 @@ func _physics_process(_delta: float) -> void:
 		_tree_screen.hide()
 		_craft_menu.close()
 		build_mode.stop()
+
+
+func _sync_help_modal() -> void:
+	player.help_open = _help.visible
 
 
 func _close_inventory_ui() -> void:

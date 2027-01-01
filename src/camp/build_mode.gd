@@ -111,7 +111,7 @@ func place() -> Building:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if not active:
+	if not active or _player.help_blocks_input():
 		return
 	if event is InputEventMouseMotion:
 		_cursor_screen = event.position

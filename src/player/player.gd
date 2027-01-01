@@ -61,6 +61,8 @@ var build_mode: BuildMode
 ## The basket the player has open, null if none.
 var open_basket: Building
 var is_resting := false
+## Help reads keys for scrolling; suppress active world input, not passive updates.
+var help_open := false
 var facing := Facing.DOWN
 
 var _move_speed_px: float
@@ -109,14 +111,39 @@ func _ready() -> void:
 	motion_mode = MOTION_MODE_FLOATING
 
 
+## Also gate the opening tick: the player processes before the HUD.
+func help_blocks_input() -> bool:
+	return help_open or Input.is_action_just_pressed("help")
+
+
 func _physics_process(delta: float) -> void:
-	var input := Input.get_vector("move_left", "move_right", "move_up", "move_down")
-	is_resting = next_resting(is_resting, input, Input.is_action_just_pressed("rest"))
-	if crafting.is_busy() and (input != Vector2.ZERO or Input.is_action_just_pressed("interact")):
+	var blocked := help_blocks_input()
+	var input := (
+		Vector2.ZERO
+		if blocked
+		else Input.get_vector("move_left", "move_right", "move_up", "move_down")
+	)
+	is_resting = next_resting(
+		is_resting, input, not blocked and Input.is_action_just_pressed("rest")
+	)
+	if (
+		not blocked
+		and crafting.is_busy()
+		and (input != Vector2.ZERO or Input.is_action_just_pressed("interact"))
+	):
 		crafting.cancel()
 	_finish_craft(crafting.update(delta))
-	_move(input, delta)
-	_gather(delta)
+	if blocked:
+		velocity = Vector2.ZERO
+		_work.stop()
+		_work.update(delta, stamina, 0.0)
+		_target = null
+		_site = null
+		_stop_take_down()
+		_set_highlight(null)
+	else:
+		_move(input, delta)
+		_gather(delta)
 	var rest_rate := 0.0
 	var regen_mult := 1.0
 	if is_resting:
