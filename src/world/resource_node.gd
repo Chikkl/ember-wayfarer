@@ -270,6 +270,8 @@ func _process(delta: float) -> void:
 
 
 func crown_center() -> Vector2:
+	if static_world_art:
+		return VegetationArt.crown_center(_crown_radius)
 	return Vector2(0, -26 - _crown_radius * 0.8)
 
 
@@ -286,16 +288,31 @@ func _physics_process(delta: float) -> void:
 		return
 	if not is_instance_valid(_occlusion_player):
 		_occlusion_player = get_tree().get_first_node_in_group(Player.GROUP) as Player
-	var covered := (
-		Occlusion.draws_over(self, _occlusion_player)
-		and Occlusion.covers_circle(
-			_occlusion_player, to_global(crown_center() + _shake_offset()), _crown_radius
-		)
-	)
+	var covered := false
+	if Occlusion.draws_over(self, _occlusion_player):
+		if static_world_art:
+			covered = _art_crown_covers_hero()
+		else:
+			covered = Occlusion.covers_circle(
+				_occlusion_player, to_global(crown_center() + _shake_offset()), _crown_radius
+			)
 	var next := Occlusion.next_alpha(_crown_alpha, covered, delta)
 	if next != _crown_alpha:
 		_crown_alpha = next
 		queue_redraw()
+
+
+## Avoid polygon work for remote trees; grow by more than the hero's visual height.
+func _art_crown_covers_hero() -> bool:
+	var shake := _shake_offset()
+	var bounds := VegetationArt.crown_bounds(_crown_radius)
+	bounds.position += shake
+	if not bounds.grow(50.0).has_point(to_local(_occlusion_player.global_position)):
+		return false
+	var polygon := VegetationArt.crown_polygon(_crown_radius)
+	for i in polygon.size():
+		polygon[i] = to_global(polygon[i] + shake)
+	return Occlusion.covers_polygon(_occlusion_player, polygon)
 
 
 func _draw() -> void:
@@ -311,6 +328,9 @@ func _draw() -> void:
 		WorldPropArt.draw(self, id, offset)
 		return
 	draw_set_transform(offset)
+	if static_world_art and node_id in ["tree", "bush", "stump"]:
+		_draw_vegetation_art()
+		return
 	match node_id:
 		"ground_stick":
 			draw_line(Vector2(-7, -1), Vector2(7, 1), STICK_COLOR, 2.5)
@@ -337,6 +357,22 @@ func _draw() -> void:
 	draw_set_transform(Vector2.ZERO)
 	if _bar > 0.0 and BAR_HEIGHT_PX.has(node_id):
 		_draw_bar(BAR_HEIGHT_PX[node_id])
+
+
+func _draw_vegetation_art() -> void:
+	if node_id == "tree":
+		VegetationArt.draw(self, "tree_trunk", _crown_radius)
+		VegetationArt.draw(self, "tree_crown", _crown_radius, _crown_alpha)
+	elif node_id == "bush":
+		VegetationArt.draw(self, VegetationArt.bush_id(harvest.hits_left, harvest.hits))
+	else:
+		VegetationArt.draw(self, "stump")
+	draw_set_transform(Vector2.ZERO)
+	if _bar > 0.0:
+		var height: float = BAR_HEIGHT_PX[node_id]
+		if node_id == "tree":
+			height = -VegetationArt.crown_bounds(_crown_radius).position.y + 8.0
+		_draw_bar(height)
 
 
 ## A full bush is three round leafy blobs; they shrink with every hit, a bare bush is twigs.

@@ -1,0 +1,313 @@
+{
+  "origin": "Original game art; harmony v1 grade for tree/full bush and resource kit v1 for other states; no external stock art.",
+  "status": "V5 trial only; graphical and live review pending.",
+  "runtime": "Tree crown, trunk and visual polygon scale with existing seeded radius / 20; crown width 77 px at radius20 and center (0,-64). Trunk height 51 px. Alpha boundary hull from real crown alpha threshold 16; half-pixel/cell edge corners are conservatively included. Bush full/partial/depleted widths32/25/22; stump17. Existing shadow, shake, Y-sort/collision and harvest remain.",
+  "assets": [
+    {
+      "file": "tree_crown.png",
+      "node_id": "tree",
+      "state": "crown",
+      "anchor_px": [
+        64,
+        64
+      ],
+      "world_offset_px": [
+        0,
+        -42
+      ],
+      "alpha_bounds": [
+        12,
+        24,
+        116,
+        105
+      ],
+      "sprite_scale": 0.42308,
+      "visible_world_size_px": [
+        44.0,
+        34.27
+      ],
+      "source_kit": "ember-resource-kit-v1",
+      "ambient_chroma_mix": 0.2,
+      "saturation_keep": 0.9,
+      "edge_mix_max": 0.12,
+      "ambient_rgb": [
+        140,
+        153,
+        87
+      ],
+      "alpha_sha256": "1c129104d4a13ed3dc818ca217d850aa22e3e30ffb6d44a62dd30e71e50ae064",
+      "opaque_luma_p05_p50_p95_before": [
+        61.5,
+        101.7,
+        169.5
+      ],
+      "opaque_luma_p05_p50_p95_after": [
+        78.2,
+        105.5,
+        167.8
+      ],
+      "sha256": "d81ee96ba9e90cff20c8c73e9cca03b73b1d85418616ee9835b024d6dca0c8de",
+      "source": "ember-world-harmony-v1"
+    },
+    {
+      "file": "tree_trunk.png",
+      "node_id": "tree",
+      "state": "trunk",
+      "anchor_px": [
+        64,
+        112
+      ],
+      "world_offset_px": [
+        0,
+        0
+      ],
+      "alpha_bounds": [
+        36,
+        18,
+        93,
+        112
+      ],
+      "sprite_scale": 0.40426,
+      "visible_world_size_px": [
+        23.04,
+        38.0
+      ],
+      "source_kit": "ember-resource-kit-v1",
+      "ambient_chroma_mix": 0.18,
+      "saturation_keep": 0.88,
+      "edge_mix_max": 0.09,
+      "ambient_rgb": [
+        130,
+        142,
+        83
+      ],
+      "alpha_sha256": "2a3cead7e3e25beaf601fcb1371bc04292c771f572cd4284ef749cdd016eef15",
+      "opaque_luma_p05_p50_p95_before": [
+        66.0,
+        97.3,
+        157.4
+      ],
+      "opaque_luma_p05_p50_p95_after": [
+        76.8,
+        99.9,
+        155.8
+      ],
+      "sha256": "ad6565a69277f83dd76634fd146182423c9193889580404db7725d105d119c19",
+      "source": "ember-world-harmony-v1"
+    },
+    {
+      "file": "bush_full.png",
+      "node_id": "bush",
+      "state": "hits_left=3",
+      "anchor_px": [
+        64,
+        112
+      ],
+      "world_offset_px": [
+        0,
+        0
+      ],
+      "alpha_bounds": [
+        12,
+        36,
+        116,
+        112
+      ],
+      "sprite_scale": 0.30769,
+      "visible_world_size_px": [
+        32.0,
+        23.38
+      ],
+      "source_kit": "ember-resource-kit-v1",
+      "ambient_chroma_mix": 0.22,
+      "saturation_keep": 0.9,
+      "edge_mix_max": 0.13,
+      "ambient_rgb": [
+        143,
+        154,
+        91
+      ],
+      "alpha_sha256": "5eae0a57008da963e5fcb19815fbd686c43a16b607b9573f810c2d8e9e1a51e5",
+      "opaque_luma_p05_p50_p95_before": [
+        45.6,
+        90.2,
+        159.6
+      ],
+      "opaque_luma_p05_p50_p95_after": [
+        71.5,
+        97.9,
+        158.6
+      ],
+      "sha256": "a963bb4588ad3becb848322989cea8f634595ddeecee12534fbb2fc1d23efe3a",
+      "source": "ember-world-harmony-v1"
+    },
+    {
+      "file": "bush_depleted.png",
+      "node_id": "bush",
+      "state": "hits_left=0",
+      "anchor_px": [
+        64,
+        112
+      ],
+      "world_offset_px": [
+        0,
+        0
+      ],
+      "alpha_bounds": [
+        12,
+        39,
+        116,
+        112
+      ],
+      "sprite_scale": 0.21154,
+      "visible_world_size_px": [
+        22.0,
+        15.44
+      ],
+      "sha256": "264292c4d0000df5bf0f497979f2b0e9ff7736d238f5b8ca00fc6e0947fcbbce",
+      "source": "ember-resource-kit-v1"
+    },
+    {
+      "file": "stump.png",
+      "node_id": "stump",
+      "state": "full or hits_left=1",
+      "anchor_px": [
+        64,
+        112
+      ],
+      "world_offset_px": [
+        0,
+        0
+      ],
+      "alpha_bounds": [
+        12,
+        39,
+        116,
+        112
+      ],
+      "sprite_scale": 0.16346,
+      "visible_world_size_px": [
+        17.0,
+        11.93
+      ],
+      "sha256": "6fe92fd5f9b9e5608ce1fc8ef4054607353bafa3797c257d4c812d38f0cbc737",
+      "source": "ember-resource-kit-v1"
+    },
+    {
+      "file": "bush_partial.png",
+      "node_id": "bush",
+      "state": "hits_left=1 or 2",
+      "anchor_px": [
+        64,
+        112
+      ],
+      "world_offset_px": [
+        0,
+        0
+      ],
+      "alpha_bounds": [
+        12,
+        32,
+        116,
+        112
+      ],
+      "sprite_scale": 0.24038,
+      "visible_world_size_px": [
+        25.0,
+        19.23
+      ],
+      "sha256": "e891244bea0f4929422f278fa7028d8ef0eba8df42008238f119921d9eb53937",
+      "source": "ember-resource-kit-v1"
+    }
+  ],
+  "crown_alpha16_convex_hull_px": [
+    [
+      12,
+      72
+    ],
+    [
+      15,
+      61
+    ],
+    [
+      16,
+      58
+    ],
+    [
+      19,
+      52
+    ],
+    [
+      33,
+      36
+    ],
+    [
+      39,
+      30
+    ],
+    [
+      55,
+      24
+    ],
+    [
+      79,
+      24
+    ],
+    [
+      81,
+      25
+    ],
+    [
+      100,
+      39
+    ],
+    [
+      112,
+      50
+    ],
+    [
+      116,
+      59
+    ],
+    [
+      116,
+      67
+    ],
+    [
+      112,
+      88
+    ],
+    [
+      91,
+      99
+    ],
+    [
+      84,
+      102
+    ],
+    [
+      72,
+      105
+    ],
+    [
+      69,
+      105
+    ],
+    [
+      39,
+      99
+    ],
+    [
+      29,
+      95
+    ],
+    [
+      19,
+      87
+    ],
+    [
+      12,
+      78
+    ]
+  ]
+}
