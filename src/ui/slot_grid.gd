@@ -13,9 +13,13 @@ class StackPreview:
 
 	var item_id := ""
 	var count := 0
+	var polished := false
 
 	func _draw() -> void:
-		draw_rect(Rect2(Vector2.ZERO, SlotGrid.PREVIEW_SIZE), Color(0.06, 0.07, 0.06, 0.92))
+		var preview_rect := Rect2(Vector2.ZERO, SlotGrid.PREVIEW_SIZE)
+		draw_rect(preview_rect, SlotGrid.WALNUT if polished else Color(0.06, 0.07, 0.06, 0.92))
+		if polished:
+			draw_rect(preview_rect, SlotGrid.BRONZE, false, 1.5)
 		ItemIcon.draw_ui(self, item_id, Vector2(24, 21))
 		var font := ThemeDB.fallback_font
 		draw_string(font, Vector2(52, 23), str(count), HORIZONTAL_ALIGNMENT_LEFT, -1, 15)
@@ -44,6 +48,15 @@ const GAP_PX := 4.0
 const FONT_SIZE := 12
 const SLOT_COLOR := Color(0.1, 0.1, 0.1, 0.55)
 const SLOT_BORDER_COLOR := Color(1, 1, 1, 0.15)
+const BRONZE := Color("836744")
+const WALNUT := Color("473529")
+const INNER := Color("302923")
+const EMPTY := Color("27231f")
+const OCCUPIED := Color("392c22")
+const BEVEL := Color("9e7950")
+const HOVER := Color("f5d29a")
+const CREAM := Color("f0e7d2")
+const COUNT_FONT_SIZE := 14
 
 const DRAG_THRESHOLD := 5.0
 const PREVIEW_SIZE := Vector2(218, 48)
@@ -55,6 +68,7 @@ const SLOT_HELP := (
 
 var inventory: Inventory
 var can_interact: Callable
+var polished := false
 
 ## The pending gesture owns an immutable snapshot, not any removed items.
 var _dragging_index := -1
@@ -64,12 +78,23 @@ var _source_count := 0
 var _selected := 0
 var _start := Vector2.ZERO
 var _preview: StackPreview
+var _empty_style := StyleBoxFlat.new()
+var _occupied_style := StyleBoxFlat.new()
 
 
 func _ready() -> void:
 	mouse_filter = MOUSE_FILTER_STOP
+	_setup_slot_style(_empty_style, EMPTY)
+	_setup_slot_style(_occupied_style, OCCUPIED)
 	get_window().focus_exited.connect(cancel_drag)
 	get_window().mouse_exited.connect(cancel_drag)
+
+
+func _setup_slot_style(style: StyleBoxFlat, color: Color) -> void:
+	style.bg_color = color
+	style.border_color = BRONZE
+	style.set_border_width_all(2)
+	style.set_corner_radius_all(4)
 
 
 static func starting_amount(count: int, split: bool) -> int:
@@ -224,6 +249,7 @@ func _show_preview(at: Vector2) -> void:
 	if _preview == null:
 		_preview = StackPreview.new()
 		_preview.item_id = _source_item
+		_preview.polished = polished
 		_preview.mouse_filter = MOUSE_FILTER_IGNORE
 		_preview.top_level = true
 		_preview.z_index = 100
@@ -305,16 +331,82 @@ func _draw() -> void:
 		return
 	var font := ThemeDB.fallback_font
 	_draw_header(font)
+	var hovered := (
+		slot_at(get_local_mouse_position())
+		if (
+			polished
+			and not is_dragging()
+			and _allowed()
+			and get_viewport().gui_get_hovered_control() == self
+		)
+		else -1
+	)
 	for i in visible_slot_indices():
 		var rect := slot_rect(i)
+		var slot := inventory.slots[i]
+		if polished:
+			_draw_polished_slot(
+				font, rect, slot, i == hovered, i == _dragging_index and _source_valid()
+			)
+			continue
 		draw_rect(rect, SLOT_COLOR)
 		draw_rect(rect, SLOT_BORDER_COLOR, false, 1.0)
-		var slot := inventory.slots[i]
 		if slot.is_empty():
 			continue
 		ItemIcon.draw_ui(self, slot.item_id, rect.get_center())
 		if slot.count > 1:
 			_draw_text(font, rect.end - Vector2(14, 4), str(slot.count))
+
+
+func _draw_polished_slot(
+	font: Font, rect: Rect2, slot: Dictionary, hovered: bool, source: bool
+) -> void:
+	draw_style_box(_empty_style if slot.is_empty() else _occupied_style, rect)
+	# A bevel drawn inside the slot's original half-open hit rectangle.
+	draw_line(rect.position + Vector2(4, 3), rect.position + Vector2(rect.size.x - 4, 3), BEVEL)
+	draw_line(rect.position + Vector2(3, 5), rect.end - Vector2(rect.size.x - 3, 5), WALNUT)
+	if not slot.is_empty():
+		ItemIcon.draw_ui(self, slot.item_id, rect.get_center())
+		if slot.count > 1:
+			var number := str(slot.count)
+			var width := (
+				font.get_string_size(number, HORIZONTAL_ALIGNMENT_LEFT, -1, COUNT_FONT_SIZE).x
+			)
+			var count_rect := Rect2(rect.end - Vector2(width + 6, 18), Vector2(width + 4, 16))
+			draw_rect(count_rect, INNER)
+			draw_string(
+				font,
+				count_rect.position + Vector2(2, 13),
+				number,
+				HORIZONTAL_ALIGNMENT_LEFT,
+				-1,
+				COUNT_FONT_SIZE,
+				CREAM
+			)
+	if hovered:
+		draw_rect(rect.grow(-1), HOVER, false, 1.5)
+	if source:
+		_draw_source_rim(rect.grow(-2))
+
+
+## Only the immutable real gesture source gets a dotted rim, never a fake target.
+func _draw_source_rim(rect: Rect2) -> void:
+	for offset in range(0, floori(rect.size.x), 5):
+		var length := minf(2.0, rect.size.x - offset)
+		for y in [rect.position.y, rect.end.y]:
+			draw_line(
+				Vector2(rect.position.x + offset, y),
+				Vector2(rect.position.x + offset + length, y),
+				HOVER
+			)
+	for offset in range(0, floori(rect.size.y), 5):
+		var length := minf(2.0, rect.size.y - offset)
+		for x in [rect.position.x, rect.end.x]:
+			draw_line(
+				Vector2(x, rect.position.y + offset),
+				Vector2(x, rect.position.y + offset + length),
+				HOVER
+			)
 
 
 func _draw_text(font: Font, at: Vector2, text: String) -> void:

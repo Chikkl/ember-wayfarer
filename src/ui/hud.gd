@@ -97,6 +97,8 @@ func set_polished_bars(enabled: bool) -> void:
 	_polished_bars = enabled
 	_xp_bar.set_polished(enabled)
 	_stamina_meter.polished = enabled
+	_inventory_bar.polished = enabled
+	_basket_panel.polished = enabled
 	_sync_help_modal()
 
 

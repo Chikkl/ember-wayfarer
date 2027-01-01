@@ -185,6 +185,17 @@ func test_polished_bar_layout_two_supported_viewports_and_modal() -> void:
 		for expanded in [false, true]:
 			hud.inventory_bar().set_expanded(expanded)
 			await wait_process_frames(1)
+			var bar_rect := hud.inventory_bar().get_global_rect()
+			var expected_height := 116.0 if expanded else 72.0
+			assert_eq(
+				bar_rect,
+				Rect2(
+					(float(dimensions.x) - 348.0) / 2.0,
+					float(dimensions.y) - 12.0 - expected_height,
+					348.0,
+					expected_height
+				)
+			)
 			assert_false(meter.get_global_rect().intersects(hud.inventory_bar().get_global_rect()))
 			assert_false(xp.get_global_rect().intersects(hud.inventory_bar().get_global_rect()))
 		assert_true(hud._hud_blocks_release(meter.get_global_rect().get_center()))
