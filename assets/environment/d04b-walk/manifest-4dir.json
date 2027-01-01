@@ -1,6 +1,6 @@
 {
   "asset": "ember_wayfarer_hero_walk_4dir_v1",
-  "status": "V5 4-direction walking art prototype; rendered frame and live acceptance pending.",
+  "status": "V5 4-direction walking art; P01 LEFT passing poses corrected, live acceptance pending.",
   "cell_dimensions": [
     256,
     256
@@ -285,14 +285,16 @@
             256
           ],
           "visible_alpha16_bounds": [
-            97,
-            30,
-            182,
-            225
+            99,
+            31,
+            180,
+            224
           ],
-          "height_texture_px": 195,
-          "world_visible_height_px": 44.69,
-          "sha256": "1378ebfbe4f1f90f450c0901fbaf8db860606e4aa32fcf53fb1f245ffaf1fff1"
+          "height_texture_px": 193,
+          "world_visible_height_px": 44.23,
+          "sha256": "41cad3b4028b8667d0f0823275faed6a198cc8b78c65f875ac8a519f8c1f8aa2",
+          "prior_sha256": "1378ebfbe4f1f90f450c0901fbaf8db860606e4aa32fcf53fb1f245ffaf1fff1",
+          "changed": true
         },
         {
           "phase": "contact_B",
@@ -335,19 +337,31 @@
             256
           ],
           "visible_alpha16_bounds": [
-            97,
-            30,
-            182,
-            224
+            99,
+            27,
+            180,
+            225
           ],
-          "height_texture_px": 194,
-          "world_visible_height_px": 44.46,
-          "sha256": "30dafa529fb911677343ab646ca1e9ec8666038179a66dfc465fbfbc0636f182"
+          "height_texture_px": 198,
+          "world_visible_height_px": 45.38,
+          "sha256": "f20712c1a8816d140f42b42bd8a96aab20e20b62092c12be976842d69f7b95f2",
+          "prior_sha256": "30dafa529fb911677343ab646ca1e9ec8666038179a66dfc465fbfbc0636f182",
+          "changed": true
         }
       ],
       "atlas_file": "hero_walk_left_atlas.png",
       "source_sha256": "6568e6fa07f9199055111ba9e5aa82c9601401d2d38a56f245ad710473a028a9",
-      "atlas_sha256": "60d508b7cb4ebd2abfd4edb856b32dd424362eed10ecce2641009e1c40184e0e"
+      "atlas_sha256": "60d508b7cb4ebd2abfd4edb856b32dd424362eed10ecce2641009e1c40184e0e",
+      "p01_source_art": {
+        "sha256": "327088ecfc42b0cc0481e576c6cdb59977059fa0f45e7de2d871bda6cf89474e",
+        "dimensions": [
+          1261,
+          1247
+        ],
+        "reference": "existing LEFT and RIGHT/idle look, no mirror"
+      },
+      "p01_source_atlas_sha256": "f4925ffb8d8341274f7a5dbcb7152382f9ccb753c67ce3caa989eca12b91f747",
+      "p01_note": "Only passing poses 01 and 03 changed to remove static rear far/right arm. Existing opposite contact poses 00,02 copied byte-for-byte, same rhythm and frame regions. New 01 far arm hidden naturally by torso, left arm lowered; new 03 far/right hand visible toward front, left arm near neutral. Existing DOWN, UP, RIGHT assets not edited or included. Exact source resample 192/539 and idle head axis (137.5 px), lowest boot y224. Generated art candidate; actual Godot motion validation pending; no baked shadow or new mechanics."
     },
     "right": {
       "poses": [
@@ -457,6 +471,6 @@
       "atlas_sha256": "da4c591916ce4b8e7a3228afbb7ccbaad386962f45a0cbaeb3cf6f60f8c35cad"
     }
   },
-  "note": "Existing DOWN files byte-identical. New 3 directions separately generated from established turnaround and DOWN, head axis aligned to direction-specific idle silhouette, same source resample 192/539, planted lowest boot baseline at y224. Motion frames not a rig or Godot capture. Fine cadence/phase matching requires engine test. No baked shadow, no colliders, no other action states. Production stores 16 individual frames; source atlases are not included.",
+  "note": "Existing DOWN files byte-identical. New 3 directions separately generated from established turnaround and DOWN, head axis aligned to direction-specific idle silhouette, same source resample 192/539, planted lowest boot baseline at y224. Motion frames not a rig or Godot capture. Fine cadence/phase matching requires engine test. No baked shadow, no colliders, no other action states. Production stores 16 individual frames; source atlases are not included. P01: LEFT passing frames 01/03 revised; contact frames 00/02 and other directions byte-identical. Atlas hashes refer to original source atlas provenance; production stores individual current cells only.",
   "four_direction_atlas_sha256": "10da970c0c26d56aea36c1d5613ee3cc9b6db11416c2944447953132e1cccca8"
 }

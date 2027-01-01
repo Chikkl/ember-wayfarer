@@ -121,3 +121,29 @@ func test_legacy_actual_movement_never_advances_art_clock() -> void:
 	await wait_physics_frames(12)
 	assert_lt(hero.position.y, 0.0)
 	assert_eq(hero.art_texture(), HeroArt.POSES[Player.Facing.UP])
+
+
+func test_left_corrected_passing_frames_preserve_cycle_and_game_scale() -> void:
+	var hero: Player = PLAYER_SCENE.instantiate()
+	hero.static_world_art = true
+	add_child_autofree(hero)
+	await wait_physics_frames(2)
+	Input.action_press("move_left")
+	var phases: Array[int] = []
+	for frame in 55:
+		await wait_physics_frames(1)
+		var texture := hero.art_texture()
+		var phase := HeroArt.WALK_LEFT.find(texture)
+		if phase >= 0 and (phases.is_empty() or phases[-1] != phase):
+			phases.append(phase)
+			assert_eq(hero.visual_body(), HeroArt.WALK_SIDE_BODY)
+			assert_eq(texture.get_size(), Vector2(256, 256))
+			assert_almost_eq(
+				HeroArt.rect().position + HeroArt.ANCHOR * HeroArt.SCALE,
+				Vector2.ZERO,
+				Vector2.ONE * 0.001
+			)
+		if phases.size() >= 5:
+			break
+	assert_eq(phases, [0, 1, 2, 3, 0])
+	assert_lt(hero.position.x, 0.0)
