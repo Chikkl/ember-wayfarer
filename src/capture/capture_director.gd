@@ -54,7 +54,7 @@ const HELD_ACTIONS: Array[String] = [
 	"move_left", "move_right", "move_up", "move_down", "interact", "rest"
 ]
 ## The spot by the fire, in tiles from it: to the right and a bit in front,
-## so the stamina ring next to the player stays clear of the flames.
+## so the player stays clear of the flames.
 const FIRE_SPOT_TILES := Vector2(0.9, 0.9)
 ## The player works a node from its side and a bit in front of it: in reach,
 ## not hidden by a crown, with the tool swing in view. The side is this share

@@ -1,6 +1,6 @@
 class_name Hud
 extends CanvasLayer
-## Screen bars and hints. The comfort badge is visible from the start:
+## Screen bars and on-demand help. The comfort badge is visible from the start:
 ## the starting campfire already gives minimal comfort.
 
 const STEP_DONE_TEXT := "Шаг 1 пройден: первое жилище под крышей"
@@ -11,8 +11,9 @@ const BANNER_TIME := 5.0
 @export var build_mode: BuildMode
 
 @onready var _comfort_badge: ComfortBadge = $Comfort
-@onready var _debug_label: Label = $Debug
-@onready var _hint_label: Label = $Hint
+@onready var _stamina_meter: StaminaMeter = $Stamina
+@onready var _help_button: Button = $HelpButton
+@onready var _help: PanelContainer = $Help
 @onready var _inventory_bar: InventoryBar = $Inventory
 @onready var _xp_bar: XpBar = $Experience
 @onready var _tree_screen: TreeScreen = $Tree
@@ -21,13 +22,22 @@ const BANNER_TIME := 5.0
 
 
 func _ready() -> void:
+	_stamina_meter.setup(player.stamina)
+	_help_button.size = _help_button.get_combined_minimum_size()
+	_help_button.set_anchors_and_offsets_preset(
+		Control.PRESET_TOP_RIGHT, Control.PRESET_MODE_KEEP_SIZE, 12
+	)
+	_help_button.pressed.connect(toggle_help)
+	_help.size = _help.get_combined_minimum_size()
+	_help.set_anchors_and_offsets_preset(Control.PRESET_CENTER, Control.PRESET_MODE_KEEP_SIZE)
+	$Help/Margin/Content/Close.pressed.connect(_help.hide)
 	_inventory_bar.setup(player.inventory)
 	_inventory_bar.drop_requested.connect(player.drop_from_slot)
 	_inventory_bar.quick_move_requested.connect(_to_basket)
 	_basket_panel.hide()
 	_basket_panel.drop_requested.connect(_drop_from_basket)
 	_basket_panel.quick_move_requested.connect(_from_basket)
-	player.basket_opened.connect(func(basket: Building) -> void: _basket_panel.open(basket.storage))
+	player.basket_opened.connect(_on_basket_opened)
 	player.basket_closed.connect(_basket_panel.hide)
 	_xp_bar.setup(player.progression)
 	_comfort_badge.setup(player)
@@ -40,13 +50,18 @@ func _ready() -> void:
 ## The screens read the same actions as the player, in the physics frame,
 ## so capture mode can open them too. One screen at a time: they overlap.
 func _physics_process(_delta: float) -> void:
-	if Input.is_action_just_pressed("tree"):
+	if Input.is_action_just_pressed("help"):
+		toggle_help()
+	elif Input.is_action_just_pressed("tree"):
+		_help.hide()
 		_craft_menu.close()
 		_tree_screen.toggle()
 	elif Input.is_action_just_pressed("craft"):
+		_help.hide()
 		_tree_screen.hide()
 		_craft_menu.toggle()
 	elif Input.is_action_just_pressed("build"):
+		_help.hide()
 		_tree_screen.hide()
 		_craft_menu.close()
 		if build_mode.is_dismantling():
@@ -54,10 +69,28 @@ func _physics_process(_delta: float) -> void:
 		else:
 			build_mode.start_dismantle()
 	elif Input.is_action_just_pressed("ui_cancel"):
+		_help.hide()
 		_tree_screen.hide()
 		_craft_menu.close()
 		build_mode.stop()
 		player.close_basket()
+
+
+## One screen at a time: help closes competing menus and cancels placement.
+func toggle_help() -> void:
+	if _help.visible:
+		_help.hide()
+		return
+	_tree_screen.hide()
+	_craft_menu.close()
+	build_mode.stop()
+	player.close_basket()
+	_help.show()
+
+
+func _on_basket_opened(basket: Building) -> void:
+	_help.hide()
+	_basket_panel.open(basket.storage)
 
 
 ## Shift and the left button on the inventory: the stack goes into the open basket.
@@ -124,22 +157,7 @@ func comfort_badge() -> ComfortBadge:
 	return _comfort_badge
 
 
-## Capture mode keeps the bars and the comfort badge: the text lines are debug
-## values and the controls hint.
+## Capture mode keeps the status bars, but hides the help entry point.
 func hide_text() -> void:
-	_debug_label.hide()
-	_hint_label.hide()
-
-
-func _process(_delta: float) -> void:
-	var stamina := player.stamina
-	_debug_label.text = (
-		"Выносливость %.0f / %.0f · усталость %.1f%s%s"
-		% [
-			stamina.value,
-			stamina.available_max(),
-			stamina.fatigue,
-			" · истощение" if stamina.is_exhausted() else "",
-			" · отдых" if player.is_resting else "",
-		]
-	)
+	_help_button.hide()
+	_help.hide()

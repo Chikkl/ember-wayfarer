@@ -239,8 +239,8 @@ const ALL := {
 			{"do": "wait", "time": 1.5},
 		],
 	},
-	# Reel close-up of the stamina ring: work until exhaustion near the camp,
-	# then sit by the fire while the ring fills.
+	# Reel close-up of the stamina meter: work until exhaustion near the camp,
+	# then sit by the fire while the meter fills.
 	"reel-ring":
 	{
 		"items": {"stone_axe": 1},

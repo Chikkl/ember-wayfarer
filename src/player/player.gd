@@ -103,7 +103,6 @@ func _ready() -> void:
 	_work = WorkRhythm.new(_hands_interval)
 	_interact_radius_px = float(gathering.interact_radius) * Units.TILE_PX
 	motion_mode = MOTION_MODE_FLOATING
-	$StaminaRing.stamina = stamina
 
 
 func _physics_process(delta: float) -> void:
