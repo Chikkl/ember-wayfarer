@@ -26,6 +26,7 @@ const WOOD_COLOR := Color("6b4a2e")
 
 var _player: Player
 var _hovered := false
+var _drag_active := false
 var _shown_comfort := -1
 var _pulse := 0.0
 
@@ -35,7 +36,7 @@ func setup(player: Player) -> void:
 	position = Vector2(12, 8)
 	size = BADGE_SIZE
 	mouse_filter = MOUSE_FILTER_STOP
-	mouse_entered.connect(func() -> void: _hovered = true)
+	mouse_entered.connect(func() -> void: _hovered = not _drag_active)
 	mouse_exited.connect(func() -> void: _hovered = false)
 
 
@@ -68,6 +69,19 @@ func _draw() -> void:
 	_text(font, Vector2(32, 27), str(comfort), number_size, color)
 	if _hovered:
 		_draw_panel(font, comfort)
+
+
+## While dragging, no floating comfort panel can look like a world drop target.
+func set_stack_drag_active(active: bool) -> void:
+	_drag_active = active
+	if active:
+		_hovered = false
+	queue_redraw()
+
+
+func blocks_drop_at(point: Vector2) -> bool:
+	var panel := Rect2(0, PANEL_TOP, PANEL_WIDTH, 26 + (GROUP_NAMES.size() + 2) * ROW_HEIGHT)
+	return _hovered and panel.has_point(get_global_transform_with_canvas().affine_inverse() * point)
 
 
 ## The local comfort groups: the best item within range, or a dash.

@@ -30,6 +30,11 @@ func setup(player_stamina: Stamina) -> void:
 	tooltip_text = TOOLTIP
 
 
+## Native tooltip must not cover an apparent ground drop target during a drag.
+func set_stack_drag_active(active: bool) -> void:
+	tooltip_text = "" if active else TOOLTIP
+
+
 ## Fractions of the base maximum: remaining stamina, spent stamina, fatigue.
 static func shares(current: float, available: float, full: float) -> Vector3:
 	if full <= 0.0:

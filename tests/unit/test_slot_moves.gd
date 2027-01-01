@@ -107,3 +107,32 @@ func test_e_opens_the_nearest_basket_and_walking_away_closes_it() -> void:
 	await wait_physics_frames(2)
 	assert_null(player.open_basket)
 	assert_signal_emitted(player, "basket_closed")
+
+
+func test_partial_moves_respect_requested_amount_capacity_and_weight() -> void:
+	inventory.add("log", 20)
+	inventory.add("log", 18)
+	assert_eq(SlotMoves.move(inventory, 0, inventory, 1, 4), 2)
+	assert_eq(inventory.count("log"), 38)
+	assert_eq(SlotMoves.move(inventory, 1, inventory, 3, 5), 5)
+	assert_eq(inventory.slots[3].count, 5)
+	assert_eq(inventory.count("log"), 38)
+	inventory = Inventory.new(GameData.params("gathering"), GameData.table("items"))
+	inventory.add("log", 5)
+	basket.add("log", 10)
+	assert_eq(SlotMoves.move(basket, 0, inventory, 1, 4), 2)
+	assert_eq(basket.count("log") + inventory.count("log"), 15)
+
+
+func test_partial_unlike_swap_invalid_index_and_same_slot_leave_items_alone() -> void:
+	inventory.add("stick", 5)
+	inventory.add("stone", 2)
+	assert_eq(SlotMoves.move(inventory, 0, inventory, 1, 3), 0)
+	assert_eq(SlotMoves.move(inventory, 0, inventory, 0, 3), 0)
+	assert_eq(SlotMoves.move(inventory, -1, inventory, 0, 3), 0)
+	assert_eq(SlotMoves.move(inventory, 0, inventory, 30, 3), 0)
+	assert_eq(SlotMoves.move(inventory, 0, inventory, 1, 0), 0)
+	assert_eq(inventory.slots[0], {"item_id": "stick", "count": 5})
+	assert_eq(inventory.slots[1], {"item_id": "stone", "count": 2})
+	assert_eq(SlotMoves.move(inventory, 0, inventory, 1, 20), 5)
+	assert_eq(inventory.slots[1], {"item_id": "stick", "count": 5})

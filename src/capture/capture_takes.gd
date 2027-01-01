@@ -289,6 +289,45 @@ const ALL := {
 			{"do": "wait", "time": 1.5},
 		],
 	},
+	# Playtest 1/18: build/open a basket as in camp-basket. Split remaining leaves
+	# (6), add one with the wheel, move them to the basket, drop a single leaf,
+	# and then put the whole basket stack on the ground via Shift+right.
+	"split-transfer":
+	{
+		"xp": 30,
+		"items": {"stick": 10, "plait": 2, "leaves": 12, "stone": 3},
+		"steps":
+		[
+			{"do": "press", "action": "tree"},
+			{"do": "wait", "time": 2.0},
+			{"do": "click_tree_node", "node": "weaving"},
+			{"do": "wait", "time": 1.5},
+			{"do": "press", "action": "tree"},
+			{"do": "press", "action": "craft"},
+			{"do": "wait", "time": 2.0},
+			{"do": "click_recipe", "recipe": "basket"},
+			{"do": "place", "at": [2, 1]},
+			{"do": "walk_to", "target": "blueprint"},
+			{"do": "build"},
+			{"do": "wait", "time": 1.5},
+			{"do": "press", "action": "interact"},
+			{"do": "wait", "time": 2.0},
+			{
+				"do": "drag",
+				"from": "inventory",
+				"index": 2,
+				"to": "basket",
+				"to_index": 0,
+				"ctrl": true,
+				"wheel": 1,
+			},
+			{"do": "wait", "time": 1.5},
+			{"do": "slot_right_click", "grid": "inventory", "index": 2},
+			{"do": "wait", "time": 1.5},
+			{"do": "slot_right_click", "grid": "basket", "index": 0, "shift": true},
+			{"do": "wait", "time": 2.0},
+		],
+	},
 	# Reel close-up of the stamina meter: work until exhaustion near the camp,
 	# then sit by the fire while the meter fills.
 	"reel-ring":
