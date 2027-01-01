@@ -26,6 +26,9 @@ func _ready() -> void:
 	rng.seed = WORLD_SEED
 	for node_id: String in NODE_COUNTS:
 		_scatter(node_id, NODE_COUNTS[node_id], rng)
+	for node_id: String in FirstTrail.GROVE_NODES:
+		for point: Vector2 in FirstTrail.GROVE_NODES[node_id]:
+			_spawn_node(node_id, point)
 	var take := CaptureDirector.take_from_args(OS.get_cmdline_user_args())
 	if not take.is_empty():
 		_start_capture(take)
@@ -59,8 +62,13 @@ func _scatter(node_id: String, count: int, rng: RandomNumberGenerator) -> void:
 		var point := Vector2(rng.randf_range(-1, 1), rng.randf_range(-1, 1)) * half_size_px
 		if point.distance_to(_campfire.position) < clearing_px:
 			continue
-		var node: ResourceNode = NODE_SCENE.instantiate()
-		node.node_id = node_id
-		node.position = point
-		_world.add_child(node)
 		placed += 1
+		if not FirstTrail.reserved(point) and not FirstTrail.GROVE.has_point(point):
+			_spawn_node(node_id, point)
+
+
+func _spawn_node(node_id: String, point: Vector2) -> void:
+	var node: ResourceNode = NODE_SCENE.instantiate()
+	node.node_id = node_id
+	node.position = point
+	_world.add_child(node)

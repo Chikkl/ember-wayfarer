@@ -17,11 +17,16 @@
 
 [ext_resource type="Script" path="res://src/ui/help_screen.gd" id="14_help"]
 
+[ext_resource type="Script" path="res://src/world/first_trail.gd" id="15_trail"]
+
 [node name="Main" type="Node2D"]
 script = ExtResource("1_main")
 
 [node name="Ground" type="Node2D" parent="."]
 script = ExtResource("2_ground")
+
+[node name="FirstTrail" type="Node2D" parent="."]
+script = ExtResource("15_trail")
 
 [node name="World" type="Node2D" parent="."]
 y_sort_enabled = true

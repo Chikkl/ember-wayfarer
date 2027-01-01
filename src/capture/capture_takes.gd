@@ -6,6 +6,48 @@ extends RefCounted
 ## Guide: docs/captures.md, "Режим съёмки".
 
 const ALL := {
+	"first-trail-long":
+	{
+		"steps":
+		[
+			{"do": "wait", "time": 2.0},
+			{"do": "walk_to", "at": [6.1, 1]},
+			{"do": "wait", "time": 2.0},
+			{"do": "walk_to", "at": [6.1, 9]},
+			{"do": "walk_to", "at": [11.4, 9]},
+			{"do": "walk_to", "at": [11.4, 1]},
+			{"do": "walk_to", "at": [14, 1]},
+			{"do": "wait", "time": 3.0},
+		],
+	},
+	"first-trail-bridge":
+	{
+		"xp": 81,
+		"items": {"log": 2, "stick": 4, "plait": 2},
+		"steps":
+		[
+			{"do": "wait", "time": 1.0},
+			{"do": "walk_to", "at": [6.1, 1]},
+			{"do": "press", "action": "tree"},
+			{"do": "wait", "time": 1.5},
+			{"do": "click_tree_node", "node": "stonework"},
+			{"do": "wait", "time": 0.6},
+			{"do": "click_tree_node", "node": "carpentry"},
+			{"do": "wait", "time": 0.6},
+			{"do": "press", "action": "tree"},
+			{"do": "press", "action": "craft"},
+			{"do": "wait", "time": 1.5},
+			{"do": "click_recipe", "recipe": "trail_bridge"},
+			{"do": "place", "at": [7, 0]},
+			{"do": "walk_to", "target": "blueprint"},
+			{"do": "build"},
+			{"do": "wait", "time": 1.5},
+			{"do": "walk_to", "at": [14, 1]},
+			{"do": "wait", "time": 2.0},
+			{"do": "walk_to", "at": [6.1, 1]},
+			{"do": "wait", "time": 2.0},
+		],
+	},
 	"help-layout":
 	{
 		"steps":

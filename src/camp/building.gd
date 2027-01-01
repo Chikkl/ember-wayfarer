@@ -191,6 +191,9 @@ func refund(share: float) -> Dictionary:
 ## Whether the building can be taken down now: a basket only when it is empty.
 ## Rules: docs/systems/crafting.md, "Разбор".
 func can_dismantle() -> bool:
+	if item_id == FirstTrail.BRIDGE and not is_blueprint and is_instance_valid(_player):
+		if FirstTrail.CROSSING.grow(8).has_point(_player.global_position):
+			return false
 	return storage == null or storage.is_empty()
 
 
@@ -281,7 +284,8 @@ func _draw() -> void:
 			top, RING_RADIUS, -PI / 2.0, -PI / 2.0 + TAU * teardown, 32, TEARDOWN_COLOR, 3.0, true
 		)
 	if not is_blueprint:
-		_draw_shape(rect, 1.0)
+		if item_id != FirstTrail.BRIDGE:
+			_draw_shape(rect, 1.0)
 		return
 	draw_rect(rect, FILL_COLOR)
 	_draw_shape(rect, BLUEPRINT_ALPHA)
@@ -315,6 +319,15 @@ func _draw_list(top_left: Vector2) -> void:
 
 func _draw_shape(rect: Rect2, alpha: float) -> void:
 	match item_id:
+		FirstTrail.BRIDGE:
+			draw_rect(rect, Color(WOOD_COLOR, alpha))
+			for i in 16:
+				draw_line(
+					rect.position + Vector2(i * 8, 0),
+					rect.position + Vector2(i * 8, rect.size.y),
+					Color(DARK_WOOD_COLOR, alpha),
+					2
+				)
 		"basket":
 			var body := rect.grow(-4.0)
 			draw_rect(body, Color(PLAIT_COLOR, alpha))

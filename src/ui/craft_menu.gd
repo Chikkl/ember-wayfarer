@@ -185,6 +185,8 @@ func _right_note(recipe_id: String, problem: Crafting.Problem) -> String:
 ## What a building gives by itself, its comfort and group, or storage for the
 ## basket. No comparison with the camp: docs/systems/comfort.md, "Обратная связь".
 static func building_note(recipe_id: String) -> String:
+	if recipe_id == FirstTrail.BRIDGE:
+		return "переход у ручья"
 	var comfort_items := GameData.table("comfort_items")
 	if recipe_id not in comfort_items:
 		return "склад"

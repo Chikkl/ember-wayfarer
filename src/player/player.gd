@@ -388,14 +388,20 @@ func _take_down(delta: float) -> void:
 		_teardown = _nearest_building()
 		if _teardown != null and not _teardown.can_dismantle():
 			var top := _teardown.position - Vector2(0, _teardown.size_px.y + 20)
-			FloatingText.spawn(get_parent(), top, EMPTY_FIRST_HINT, HINT_COLOR)
+			var hint := (
+				"сойди с мостика" if _teardown.item_id == FirstTrail.BRIDGE else EMPTY_FIRST_HINT
+			)
+			FloatingText.spawn(get_parent(), top, hint, HINT_COLOR)
 			_teardown = null
 	if _teardown == null:
 		return
 	if not held or not is_instance_valid(_teardown):
 		_stop_take_down()
 		return
-	if _teardown.distance_to(global_position) > _interact_radius_px:
+	if (
+		not _teardown.can_dismantle()
+		or _teardown.distance_to(global_position) > _interact_radius_px
+	):
 		_stop_take_down()
 		return
 	_teardown_time += delta
@@ -404,7 +410,7 @@ func _take_down(delta: float) -> void:
 		var building := _teardown
 		_stop_take_down()
 		var share := float(GameData.params("crafting").dismantle_refund)
-		_take_back(building.refund(share), building.position)
+		_take_back(building.refund(share), building.position, building.item_id == FirstTrail.BRIDGE)
 		building.queue_free()
 
 
@@ -416,7 +422,7 @@ func _stop_take_down() -> void:
 
 
 ## Materials back into the inventory, what does not fit falls in piles at [param at].
-func _take_back(materials: Dictionary, at: Vector2) -> void:
+func _take_back(materials: Dictionary, at: Vector2, bridge := false) -> void:
 	var y := -52.0
 	var piles := 0
 	for item_id: String in materials:
@@ -433,6 +439,11 @@ func _take_back(materials: Dictionary, at: Vector2) -> void:
 			pile.count = count - fit
 			pile.position = at
 			pile.land_at = at + Vector2(-12 + 12 * piles, 10)
+			if bridge:
+				# The crossing closes on removal; put refunds on the hero's dry bank.
+				var parent := get_parent() as Node2D
+				pile.land_at = parent.to_local(FirstTrail.refund_spot(global_position, piles))
+				pile.position = pile.land_at
 			piles += 1
 			pile.wait_for_player_to_leave = true
 			get_parent().add_child(pile)

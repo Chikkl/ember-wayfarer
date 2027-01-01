@@ -67,6 +67,11 @@ func preview_rect() -> Rect2:
 func can_place(rect: Rect2) -> bool:
 	if rect.get_center().distance_to(_player.global_position) > _build_radius_px:
 		return false
+	var trail := get_tree().get_first_node_in_group(FirstTrail.GROUP) as FirstTrail
+	if trail != null and not FirstTrail.placement_allowed(rect, recipe_id):
+		return false
+	if recipe_id == FirstTrail.BRIDGE and trail == null:
+		return false
 	if _covers_ground_things(rect) or _overlaps_building(rect):
 		return false
 	var shape := RectangleShape2D.new()
@@ -74,6 +79,8 @@ func can_place(rect: Rect2) -> bool:
 	var query := PhysicsShapeQueryParameters2D.new()
 	query.shape = shape
 	query.transform = Transform2D(0.0, rect.get_center())
+	if recipe_id == FirstTrail.BRIDGE and trail != null:
+		query.exclude = [trail.gate_rid()]
 	return get_world_2d().direct_space_state.intersect_shape(query, 1).is_empty()
 
 

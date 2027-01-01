@@ -147,6 +147,8 @@ func _zone_point() -> Vector2:
 
 
 func _is_free(point: Vector2) -> bool:
+	if get_tree().get_first_node_in_group(FirstTrail.GROUP) != null and FirstTrail.reserved(point):
+		return false
 	var player: Node2D = get_tree().get_first_node_in_group(Player.GROUP)
 	var player_clearance := PLAYER_CLEARANCE_TILES * Units.TILE_PX
 	if player != null and player.global_position.distance_to(point) < player_clearance:
