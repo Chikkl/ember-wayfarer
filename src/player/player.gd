@@ -64,7 +64,7 @@ var is_resting := false
 ## Help reads keys for scrolling; suppress active world input, not passive updates.
 var help_open := false
 var facing := Facing.DOWN
-## V5 art prototype: static idle poses, not animation or collision.
+## V5 art prototype: directional sprites, never part of collision or movement.
 var static_world_art := false
 
 var _move_speed_px: float
@@ -89,6 +89,8 @@ var _dismantle_time: float
 var _step_done := false
 var _hit_flash := 0.0
 var _level_flash := 0.0
+## Visual-only clock; negative means idle. Reset on state/direction changes.
+var _walk_art_time := HeroArt.IDLE_TIME
 
 
 func _ready() -> void:
@@ -146,6 +148,7 @@ func _physics_process(delta: float) -> void:
 	else:
 		_move(input, delta)
 		_gather(delta)
+	_update_walk_art(delta, input, blocked)
 	var rest_rate := 0.0
 	var regen_mult := 1.0
 	if is_resting:
@@ -585,6 +588,25 @@ func visual_head() -> Vector2:
 	return Vector2(0, -32)
 
 
+## Use the actual displacement reported by move_and_slide, not key presses
+## alone: a blocked player, resting player or other direction uses idle art.
+func _update_walk_art(delta: float, input: Vector2, blocked: bool) -> void:
+	var walking := (
+		static_world_art
+		and not blocked
+		and not is_resting
+		and input.y > 0.0
+		and facing_for(input, Facing.DOWN) == Facing.DOWN
+		and facing == Facing.DOWN
+		and get_position_delta().y > 0.001
+	)
+	_walk_art_time = HeroArt.next_walk_time(_walk_art_time, walking, delta)
+
+
+func art_texture() -> Texture2D:
+	return HeroArt.texture_for(facing, _walk_art_time)
+
+
 func _draw() -> void:
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2(1.0, 0.4))
 	draw_circle(Vector2.ZERO, 10.0, SHADOW_COLOR)
@@ -592,7 +614,7 @@ func _draw() -> void:
 
 	if static_world_art:
 		var tint := Color(1.25, 1.25, 1.25) if _hit_flash > 0.0 else Color.WHITE
-		draw_texture_rect(HeroArt.texture_for(facing), HeroArt.rect(), false, tint)
+		draw_texture_rect(art_texture(), HeroArt.rect(), false, tint)
 		if has_visible_bundle():
 			draw_rect(BUNDLE_RECT, BUNDLE_COLOR)
 	else:
