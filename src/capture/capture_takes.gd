@@ -51,6 +51,21 @@ const ALL := {
 			{"do": "wait", "time": 2.0},
 		],
 	},
+	# A long real walk across the large biome. Seed 99 has no river and a
+	# meadow route north of camp that remains dominant for over 30 seconds.
+	"worldgen-large-biomes":
+	{
+		"world_version": 4,
+		"world_seed": 99,
+		"trace_biomes": true,
+		"steps":
+		[
+			{"do": "wait", "time": 1.0},
+			{"do": "walk_to", "at": [1.125, -60]},
+			{"do": "walk_to", "at": [1.125, -125]},
+			{"do": "wait", "time": 1.5},
+		],
+	},
 	"world-variety":
 	{
 		"steps":

@@ -1,14 +1,16 @@
 class_name WorldLayout
 extends RefCounted
 ## Finite integration of the coordinate kernel. Chunks are queryable ownership
-## units today, not streamed scenes. The immutable version 1 adapter reproduces
-## the published takes and is never selected by a seed value alone.
+## units; v4 materializes nearby chunks in Main without eviction. The immutable
+## v1 adapter reproduces the published takes, never selected by seed alone.
 
 const VERSION := WorldField.VERSION
 const LEGACY_VERSION := 1
 const V2_VERSION := WorldField.V2_VERSION
+const V3_VERSION := WorldField.V3_VERSION
 const LEGACY_SEED := 7
 const HALF := 40.0 * Units.TILE_PX
+const LARGE_HALF := 12288.0
 const CELL := 64
 const CHUNK_CELLS := 8
 const CHUNK_PX := CELL * CHUNK_CELLS
@@ -25,6 +27,7 @@ const DENSITY := [
 ]
 
 var version: int
+var half: float
 var seed: int
 var camp := Vector2.ZERO
 var river := false
@@ -39,7 +42,12 @@ var _accepted_cache: Dictionary = {}
 
 func _init(world_seed: int, world_version := VERSION, populate := true) -> void:
 	seed = world_seed
-	version = world_version if world_version in [LEGACY_VERSION, V2_VERSION, VERSION] else VERSION
+	version = (
+		world_version
+		if world_version in [LEGACY_VERSION, V2_VERSION, V3_VERSION, VERSION]
+		else VERSION
+	)
+	half = half_for(version)
 	if version == LEGACY_VERSION:
 		_legacy = LegacyWorldLayout.new(seed)
 		camp = _legacy.camp
@@ -52,7 +60,7 @@ func _init(world_seed: int, world_version := VERSION, populate := true) -> void:
 	_choose_camp()
 	_make_anchors()
 	if populate:
-		for chunk in finite_chunks():
+		for chunk in finite_chunks(version):
 			nodes.append_array(resource_chunk(chunk))
 
 
@@ -137,23 +145,28 @@ static func _chunk_axis(value: float) -> int:
 	return floori(scaled)
 
 
-static func finite_chunks() -> Array[Vector2i]:
+static func half_for(profile: int) -> float:
+	return LARGE_HALF if profile == VERSION else HALF
+
+
+static func finite_chunks(profile := VERSION) -> Array[Vector2i]:
+	var extent := half_for(profile)
 	var chunks: Array[Vector2i] = []
-	for y in range(floori(-HALF / CHUNK_PX), ceili(HALF / CHUNK_PX)):
-		for x in range(floori(-HALF / CHUNK_PX), ceili(HALF / CHUNK_PX)):
+	for y in range(floori(-extent / CHUNK_PX), ceili(extent / CHUNK_PX)):
+		for x in range(floori(-extent / CHUNK_PX), ceili(extent / CHUNK_PX)):
 			chunks.append(Vector2i(x, y))
 	return chunks
 
 
 ## Check signed integer coordinates *before* any Vector2i multiplication.
 ## Otherwise a far chunk such as 8388608*512 wraps to zero on int32.
-static func _chunk_in_world(chunk: Vector2i) -> bool:
+func _chunk_in_world(chunk: Vector2i) -> bool:
 	return _index_in_world(chunk, CHUNK_PX)
 
 
-static func _index_in_world(index: Vector2i, size: int) -> bool:
-	var low := floori(-HALF / float(size))
-	var high := ceili(HALF / float(size))
+func _index_in_world(index: Vector2i, size: int) -> bool:
+	var low := floori(-half / float(size))
+	var high := ceili(half / float(size))
 	return index.x >= low and index.x < high and index.y >= low and index.y < high
 
 
@@ -167,8 +180,8 @@ func reserved(point: Vector2) -> bool:
 	return river and (FirstTrail.reserved(point) or FirstTrail.GROVE.has_point(point))
 
 
-static func _in_world(point: Vector2) -> bool:
-	return point.x >= -HALF and point.x < HALF and point.y >= -HALF and point.y < HALF
+func _in_world(point: Vector2) -> bool:
+	return point.x >= -half and point.x < half and point.y >= -half and point.y < half
 
 
 func _raw(cell: Vector2i) -> Dictionary:
@@ -323,7 +336,7 @@ func decor_chunk(chunk: Vector2i) -> Array[Dictionary]:
 	for y in range(start.y, start.y + count):
 		for x in range(start.x, start.x + count):
 			var cell := Vector2i(x, y)
-			if field.unit(WorldField.DECOR, cell, 0) > 0.14:
+			if field.unit(WorldField.DECOR, cell, 0) > (0.035 if version == VERSION else 0.14):
 				continue
 			var point := (
 				Vector2(cell) * DECOR_CELL

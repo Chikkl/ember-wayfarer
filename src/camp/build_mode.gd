@@ -14,6 +14,8 @@ const COMFORT_BORDER_COLOR := Color(1.0, 0.7, 0.35, 0.6)
 const TEARDOWN_OUTLINE_COLOR := Color(1.0, 0.6, 0.3, 0.8)
 
 var active := false
+## Empty in old profiles; v4 prevents building outside finite playable map.
+var world_bounds := Rect2()
 ## The building to place, "" in the mode for taking buildings down.
 var recipe_id := ""
 
@@ -65,6 +67,8 @@ func preview_rect() -> Rect2:
 ## clear of trees, stumps, bushes, buildings, the fire, the player, sticks,
 ## stones and piles.
 func can_place(rect: Rect2) -> bool:
+	if world_bounds.has_area() and not world_bounds.encloses(rect):
+		return false
 	if rect.get_center().distance_to(_player.global_position) > _build_radius_px:
 		return false
 	var trail := get_tree().get_first_node_in_group(FirstTrail.GROUP) as FirstTrail

@@ -18,7 +18,7 @@ func test_versioned_hash_vectors_and_signed_coordinates() -> void:
 
 
 func test_remote_signed_chunks_cannot_overflow_into_finite_world() -> void:
-	var layout := WorldLayout.new(29, WorldLayout.VERSION, false)
+	var layout := WorldLayout.new(29, WorldLayout.V3_VERSION, false)
 	for remote in [
 		Vector2i(8388608, 0),
 		Vector2i(-8388608, 0),
@@ -41,7 +41,7 @@ func test_remote_signed_chunks_cannot_overflow_into_finite_world() -> void:
 
 
 func test_supported_field_domain_has_finite_samples_and_rejects_invalid_edges() -> void:
-	var layout := WorldLayout.new(29, WorldLayout.VERSION, false)
+	var layout := WorldLayout.new(29, WorldLayout.V3_VERSION, false)
 	var limit := WorldField.MAX_COORD_PX
 	for point in [
 		Vector2(limit, limit),
@@ -87,8 +87,8 @@ func test_supported_field_domain_has_finite_samples_and_rejects_invalid_edges() 
 func test_seed_reproduces_fields_and_soft_borders() -> void:
 	var all_kinds := {}
 	for seed in [0, 3, 7, 17, 81, 1002]:
-		var a := WorldLayout.new(seed, WorldLayout.VERSION, false)
-		var b := WorldLayout.new(seed, WorldLayout.VERSION, false)
+		var a := WorldLayout.new(seed, WorldLayout.V3_VERSION, false)
+		var b := WorldLayout.new(seed, WorldLayout.V3_VERSION, false)
 		assert_eq(a.camp, b.camp)
 		assert_eq(a.river, b.river)
 		var kinds := {}
@@ -106,7 +106,7 @@ func test_seed_reproduces_fields_and_soft_borders() -> void:
 				all_kinds[sample.biome] = true
 		assert_gte(kinds.size(), 3)
 	assert_eq(all_kinds.size(), 4)
-	var layout := WorldLayout.new(7, WorldLayout.VERSION, false)
+	var layout := WorldLayout.new(7, WorldLayout.V3_VERSION, false)
 	var west := layout.terrain_grid(Vector2i(-1, -1), 32)
 	var east := layout.terrain_grid(Vector2i(0, -1), 32)
 	var south := layout.terrain_grid(Vector2i(-1, 0), 32)
@@ -117,9 +117,9 @@ func test_seed_reproduces_fields_and_soft_borders() -> void:
 
 func test_chunk_queries_are_order_independent_and_own_every_point_once() -> void:
 	for seed in [7, 12]:
-		var chunks := WorldLayout.finite_chunks()
-		var a := WorldLayout.new(seed, WorldLayout.VERSION, false)
-		var b := WorldLayout.new(seed, WorldLayout.VERSION, false)
+		var chunks := WorldLayout.finite_chunks(WorldLayout.V3_VERSION)
+		var a := WorldLayout.new(seed, WorldLayout.V3_VERSION, false)
+		var b := WorldLayout.new(seed, WorldLayout.V3_VERSION, false)
 		var forward := {}
 		var decor_forward := {}
 		for chunk in chunks:
@@ -150,7 +150,7 @@ func test_chunk_queries_are_order_independent_and_own_every_point_once() -> void
 				keys[entry.key] = true
 				decoration[entry.point] = true
 		assert_eq(bad, 0)
-		var full := WorldLayout.new(seed)
+		var full := WorldLayout.new(seed, WorldLayout.V3_VERSION)
 		assert_eq(points.size(), full.nodes.size())
 		for node in full.nodes:
 			assert_eq(points[node.point], node.kind)
@@ -171,8 +171,8 @@ func test_legacy_fixture_is_explicit_and_retains_published_seed_7() -> void:
 	assert_true(old.river)
 	assert_eq(old.nodes.size(), 223)
 	assert_eq(old.nodes, LegacyWorldLayout.new(7).nodes)
-	var current := WorldLayout.new(7)
-	assert_eq(current.version, WorldLayout.VERSION)
+	var current := WorldLayout.new(7, WorldLayout.V3_VERSION)
+	assert_eq(current.version, WorldLayout.V3_VERSION)
 	assert_not_null(current.field)
 	assert_ne(current.nodes, old.nodes)
 
@@ -183,7 +183,7 @@ func test_many_new_seeds_have_dry_spawn_and_basic_resources() -> void:
 	var east := false
 	var dry := false
 	for seed in range(0, 50):
-		var layout := WorldLayout.new(seed)
+		var layout := WorldLayout.new(seed, WorldLayout.V3_VERSION)
 		camps[layout.camp] = true
 		if layout.river:
 			west = west or layout.camp.x < FirstTrail.RIVER.position.x
@@ -231,11 +231,17 @@ func test_cli_seed_is_signed_and_version_is_not_implied_by_seed() -> void:
 	assert_eq(
 		scene._choose_version(PackedStringArray(["--world-version=2"]), ""), WorldLayout.V2_VERSION
 	)
+	assert_eq(
+		scene._choose_version(PackedStringArray(["--world-version=3"]), ""), WorldLayout.V3_VERSION
+	)
+	assert_eq(
+		scene._choose_version(PackedStringArray(["--world-version=4"]), ""), WorldLayout.VERSION
+	)
 
 
 func test_v3_macro_profile_preserves_v2_seed_identity_but_enlarges_fields() -> void:
 	var before := WorldLayout.new(29, WorldLayout.V2_VERSION)
-	var after := WorldLayout.new(29, WorldLayout.VERSION)
+	var after := WorldLayout.new(29, WorldLayout.V3_VERSION)
 	assert_eq(before.version, 2)
 	assert_eq(after.version, 3)
 	assert_eq(before.camp, Vector2(-64, 160))
@@ -258,7 +264,7 @@ func test_v3_macro_profile_preserves_v2_seed_identity_but_enlarges_fields() -> v
 
 func test_macro_profile_reduces_transitions_across_twelve_seeds() -> void:
 	var before := METRIC.aggregate(METRIC.SEEDS, WorldField.V2_VERSION)
-	var after := METRIC.aggregate(METRIC.SEEDS, WorldField.VERSION)
+	var after := METRIC.aggregate(METRIC.SEEDS, WorldField.V3_VERSION)
 	assert_lt(float(after.transitions), float(before.transitions) * 0.55)
 	assert_gt(after.mean_run_px, before.mean_run_px * 1.9)
 	assert_gte(float(after.median_run_px), float(before.median_run_px) * 1.8)
@@ -275,7 +281,7 @@ func test_before_after_capture_pin_same_seed_and_walk_but_different_profile() ->
 	assert_eq(before.world_seed, after.world_seed)
 	assert_eq(before.steps, after.steps)
 	assert_eq(before.world_version, WorldLayout.V2_VERSION)
-	assert_eq(after.world_version, WorldLayout.VERSION)
+	assert_eq(after.world_version, WorldLayout.V3_VERSION)
 
 
 func test_actual_main_respects_seed_spawn_and_optional_creek_recipe() -> void:

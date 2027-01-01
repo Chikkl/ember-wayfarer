@@ -14,13 +14,17 @@ func _ready() -> void:
 			seed = arg.trim_prefix("--seed=").to_int()
 		elif arg == "--world-version=2":
 			version = WorldField.V2_VERSION
+		elif arg == "--world-version=3":
+			version = WorldField.V3_VERSION
 		elif arg.begins_with("--output="):
 			output = arg.trim_prefix("--output=")
 	var field := WorldField.new(seed, version)
 	var image := Image.create_empty(SIZE * 4, SIZE, false, Image.FORMAT_RGB8)
 	for y in SIZE:
 		for x in SIZE:
-			var point := (Vector2(x, y) / (SIZE - 1) * 2.0 - Vector2.ONE) * WorldLayout.HALF
+			var point := (
+				(Vector2(x, y) / (SIZE - 1) * 2.0 - Vector2.ONE) * WorldLayout.half_for(version)
+			)
 			var sample := field.sample(point)
 			if sample.is_empty():
 				push_error("Unsupported field coordinate %s" % point)

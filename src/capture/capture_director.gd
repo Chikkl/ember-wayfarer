@@ -129,6 +129,15 @@ var _drag_from := Vector2.ZERO
 var _drag_to := Vector2.ZERO
 var _released := false
 var _wheel_sent := false
+## Optional dev trace for biome walks, samples actual movement each physics tick.
+var _trace_layout: WorldLayout
+var _trace_last := Vector2.ZERO
+var _trace_kind := ""
+var _trace_distance := 0.0
+var _trace_total := 0.0
+var _trace_max_run := 0.0
+var _trace_transitions := 0
+var _trace_missing := 0
 
 
 ## The take name from the user arguments after "--", or "" outside capture mode.
@@ -196,7 +205,9 @@ static func move_strengths(direction: Vector2) -> Dictionary:
 
 ## Gives the take's items and experience ("xp") and moves the player to its start
 ## before the first frame.
-func setup(take: Dictionary, player: Player, campfire: Node2D, hud: Hud) -> void:
+func setup(
+	take: Dictionary, player: Player, campfire: Node2D, hud: Hud, layout: WorldLayout = null
+) -> void:
 	_player = player
 	_campfire = campfire
 	_hud = hud
@@ -209,6 +220,10 @@ func setup(take: Dictionary, player: Player, campfire: Node2D, hud: Hud) -> void
 	if take.has("start"):
 		player.global_position = campfire.global_position + take.start * Units.TILE_PX
 	player.progression.add_xp(int(take.get("xp", 0)))
+	if take.get("trace_biomes", false):
+		_trace_layout = layout
+		_trace_last = _player.global_position
+		_trace_kind = layout.biome_at(_trace_last)
 	# The player reads the actions later in the same physics frame.
 	process_physics_priority = -1
 
@@ -219,6 +234,8 @@ func _ready() -> void:
 
 
 func _physics_process(delta: float) -> void:
+	if _trace_layout != null:
+		_trace_movement()
 	_clock += delta
 	_step_time += delta
 	if not _step.is_empty() and _step_time >= STEP_TIMEOUT:
@@ -229,8 +246,39 @@ func _physics_process(delta: float) -> void:
 		_begin_next_step()
 
 
+func _trace_movement() -> void:
+	var current := _player.global_position
+	var distance := current.distance_to(_trace_last)
+	_trace_last = current
+	_trace_total += distance
+	var kind := _trace_layout.biome_at(current)
+	if kind != _trace_kind:
+		_trace_transitions += 1
+		_trace_kind = kind
+		_trace_distance = 0.0
+	else:
+		_trace_distance += distance
+		_trace_max_run = maxf(_trace_max_run, _trace_distance)
+	var main = _player.get_parent().get_parent()
+	_trace_missing = maxi(_trace_missing, main.missing_visible_chunks())
+
+
 func _begin_next_step() -> void:
 	if _steps.is_empty():
+		if _trace_layout != null:
+			var main = _player.get_parent().get_parent()
+			var route := (
+				"distance=%.1f px, longest_run=%.1f px, transitions=%d"
+				% [_trace_total, _trace_max_run, _trace_transitions]
+			)
+			print(
+				"capture biome trace: ",
+				route,
+				", missing_visible_chunks_peak=",
+				_trace_missing,
+				", materialization=",
+				main.materialization_stats()
+			)
 		print("capture %.2f s: done" % _clock)
 		set_physics_process(false)
 		get_tree().quit()

@@ -49,8 +49,10 @@ const SLOT_BORDER_COLOR := Color(1, 1, 1, 0.15)
 const DRAG_THRESHOLD := 5.0
 const PREVIEW_SIZE := Vector2(218, 48)
 const PREVIEW_OFFSET := Vector2(10, 4)
-const SLOT_HELP := "ЛКМ: стопка · Ctrl+ЛКМ: половина · Колесо: количество
-ПКМ: один · Shift+ПКМ: стопка · Shift+ЛКМ: переложить"
+const SLOT_HELP := (
+	"ЛКМ: стопка · Ctrl+ЛКМ: половина · Колесо: количество\n"
+	+ "ПКМ: один · Shift+ПКМ: стопка · Shift+ЛКМ: переложить"
+)
 
 var inventory: Inventory
 var can_interact: Callable

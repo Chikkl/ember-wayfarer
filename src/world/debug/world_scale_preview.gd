@@ -22,7 +22,7 @@ func _ready() -> void:
 	)
 	image.fill(Color("42423a"))
 	for row in 2:
-		var version := WorldField.V2_VERSION if row == 0 else WorldField.VERSION
+		var version := WorldField.V2_VERSION if row == 0 else WorldField.V3_VERSION
 		for column in SEEDS.size():
 			var samples := METRIC.grid(SEEDS[column], version, SIZE)
 			for y in SIZE:
@@ -44,6 +44,6 @@ func _ready() -> void:
 			% ProjectSettings.globalize_path(output)
 		)
 	)
-	for version in [WorldField.V2_VERSION, WorldField.VERSION]:
+	for version in [WorldField.V2_VERSION, WorldField.V3_VERSION]:
 		print("v%d metrics: %s" % [version, METRIC.aggregate(METRIC.SEEDS, version)])
 	get_tree().quit()

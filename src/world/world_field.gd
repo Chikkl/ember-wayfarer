@@ -1,14 +1,16 @@
 class_name WorldField
 extends RefCounted
-## Coordinate kernel supporting v2 and v3 biome profiles. Every field and random
+## Coordinate kernel supporting v2, v3 and v4 biome profiles. Every field and random
 ## draw is keyed by seed,
 ## domain and signed global coordinates. No mutable PRNG cursor.
 
-const VERSION := 3
+const VERSION := 4
+const V3_VERSION := 3
 const V2_VERSION := 2
-## Keep the coordinate identity schema fixed while calibrating v3 fields.
+## Keep the coordinate identity schema fixed across calibrated fields.
 const HASH_VERSION := 2
 const MACRO_SCALE := 2.6
+const LARGE_MACRO_SCALE := 44.0
 ## Inclusive tested field domain; float32 world positions retain subpixel precision.
 const MAX_COORD_PX := 1048576.0
 const MASK := 0x7fffffff
@@ -43,18 +45,19 @@ var _ridge: FastNoiseLite
 
 func _init(world_seed: int, world_version := VERSION) -> void:
 	seed = world_seed
-	version = V2_VERSION if world_version == V2_VERSION else VERSION
-	if version == VERSION:
-		_macro_scale = MACRO_SCALE
+	version = world_version if world_version in [V2_VERSION, V3_VERSION, VERSION] else VERSION
+	if version == V3_VERSION or version == VERSION:
+		_macro_scale = LARGE_MACRO_SCALE if version == VERSION else MACRO_SCALE
 		# Micro relief changes only the tint; it does not feed biome weights.
 		_surface = _noise(SURFACE, 0.008, 3, FastNoiseLite.FRACTAL_RIDGED)
-	_height = _noise(HEIGHT, 0.0019 / _macro_scale, 4)
-	_moisture = _noise(MOISTURE, 0.0021 / _macro_scale, 4)
-	_temperature = _noise(TEMPERATURE, 0.0014 / _macro_scale, 3)
-	_continent = _noise(CONTINENT, 0.0009 / _macro_scale, 3)
-	_warp_x = _noise(WARP_X, 0.0018 / _macro_scale, 3)
-	_warp_y = _noise(WARP_Y, 0.0018 / _macro_scale, 3)
-	_ridge = _noise(RIDGE, 0.0048 / _macro_scale, 3, FastNoiseLite.FRACTAL_RIDGED)
+	var large := version == VERSION
+	_height = _noise(HEIGHT, 0.0019 / _macro_scale, 2 if large else 4)
+	_moisture = _noise(MOISTURE, 0.0021 / _macro_scale, 2 if large else 4)
+	_temperature = _noise(TEMPERATURE, 0.0014 / _macro_scale, 2 if large else 3)
+	_continent = _noise(CONTINENT, 0.0009 / _macro_scale, 2 if large else 3)
+	_warp_x = _noise(WARP_X, 0.0018 / _macro_scale, 2 if large else 3)
+	_warp_y = _noise(WARP_Y, 0.0018 / _macro_scale, 2 if large else 3)
+	_ridge = _noise(RIDGE, 0.0048 / _macro_scale, 2 if large else 3, FastNoiseLite.FRACTAL_RIDGED)
 
 
 ## All intermediates stay below signed 64-bit; don't use engine hash() or
