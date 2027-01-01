@@ -4,6 +4,7 @@ extends Node2D
 
 const SIZE_TILES := 120
 const TERRAIN_STEP := 16
+const PATCH_SHADER := preload("res://src/world/organic_patch.gdshader")
 const BASE := Color("82965a")
 const PALETTE := {
 	"meadow": [Color("8c9d60"), Color("a0ab72"), Color("6f854e")],
@@ -49,6 +50,32 @@ class TerrainChunk:
 		)
 
 
+## Each patch layer only draws pixels owned by its chunk, including fragments
+## of independently selected organic patches anchored in a neighboring cell.
+class PatchChunk:
+	extends Node2D
+
+	var entries: Array[Dictionary]
+	var textures: Dictionary
+	var weights: ImageTexture
+
+	func _draw() -> void:
+		for entry in entries:
+			var texture: Texture2D = textures[entry.kind][entry.variant]
+			var source: Rect2 = entry.uv
+			source.position *= texture.get_size()
+			source.size *= texture.get_size()
+			var rect: Rect2 = entry.rect
+			rect.position -= position
+			draw_texture_rect_region(
+				texture, rect, source, _style(entry.kind_index, entry.opacity), false, false
+			)
+
+	## One-hot channel flags are immune to RGB color-space conversion.
+	static func _style(kind: int, opacity: float) -> Color:
+		return Color(float(kind == 0), float(kind == 1), float(kind == 2), opacity)
+
+
 ## Decals have their own CanvasItems, above every terrain texture but below
 ## the world. Their sprites can extend across chunk boundaries without clipping.
 class DecorChunk:
@@ -70,11 +97,18 @@ class DecorChunk:
 				ground._draw_decor(point, entry.kind, rng, self)
 
 
+## Supplied by a later approved art pass. Empty by default, so there is no
+## extra visual layer, texture bake or candidate query in today's scene.
+@export var organic_patch_textures: Dictionary = {}
 var layout: WorldLayout
 var _terrain: ImageTexture
 var _decoration: Array[Dictionary] = []
 var _terrain_chunks: Dictionary = {}
 var _terrain_root: Node2D
+var _patch_root: Node2D
+var _patch_chunks: Dictionary = {}
+var _patch_textures: Dictionary = {}
+var _patch_variants: Dictionary = {}
 var _decor_root: Node2D
 var _decor_order: Array[Vector2i] = []
 
@@ -83,11 +117,15 @@ func setup(world_layout: WorldLayout) -> void:
 	layout = world_layout
 	_terrain = null
 	_decoration.clear()
-	for root in [_terrain_root, _decor_root]:
+	for root in [_terrain_root, _patch_root, _decor_root]:
 		if is_instance_valid(root):
 			remove_child(root)
 			root.queue_free()
 	_terrain_root = null
+	_patch_root = null
+	_patch_chunks.clear()
+	_patch_textures.clear()
+	_patch_variants.clear()
 	_decor_root = null
 	_terrain_chunks.clear()
 	_decor_order.clear()
@@ -97,6 +135,13 @@ func setup(world_layout: WorldLayout) -> void:
 		_terrain_root = Node2D.new()
 		_terrain_root.name = "TerrainChunks"
 		add_child(_terrain_root)
+		if layout.version == OrganicPatches.WORLD_VERSION:
+			_patch_textures = OrganicPatches.valid_textures(organic_patch_textures)
+			_patch_variants = OrganicPatches.variant_sizes(_patch_textures)
+			if not _patch_variants.is_empty():
+				_patch_root = Node2D.new()
+				_patch_root.name = "PatchChunks"
+				add_child(_patch_root)
 		_decor_root = Node2D.new()
 		_decor_root.name = "DecorChunks"
 		add_child(_decor_root)
@@ -146,19 +191,27 @@ func materialize_chunk(chunk: Vector2i) -> void:
 		return
 	var count := ceili(float(WorldLayout.CHUNK_PX) / TERRAIN_STEP) + 1
 	var image := Image.create_empty(count, count, false, Image.FORMAT_RGB8)
+	var weights: Image
+	if is_instance_valid(_patch_root):
+		weights = Image.create_empty(count, count, false, Image.FORMAT_RGBA8)
 	var start := Vector2(chunk) * WorldLayout.CHUNK_PX
 	for y in count:
 		for x in count:
 			var point := start + Vector2(x, y) * TERRAIN_STEP
-			var color := field_color(layout.field.sample(point))
+			var sample := layout.field.sample(point)
+			var color := field_color(sample)
 			var clearing := 1.0 - smoothstep(56.0, 100.0, point.distance_to(layout.camp))
 			image.set_pixel(x, y, color.lerp(Color("a6a16c"), clearing * 0.18))
+			if weights != null:
+				weights.set_pixel(x, y, OrganicPatches.weight_color(sample))
 	var layer := TerrainChunk.new()
 	layer.texture = ImageTexture.create_from_image(image)
 	layer.position = start
 	layer.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	_terrain_chunks[chunk] = layer
 	_terrain_root.add_child(layer)
+	if weights != null:
+		_materialize_patches(chunk, start, weights)
 	var decals := DecorChunk.new()
 	decals.chunk = chunk
 	decals.position = start
@@ -171,6 +224,24 @@ func materialize_chunk(chunk: Vector2i) -> void:
 	_decor_root.move_child(decals, index)
 
 
+func _materialize_patches(chunk: Vector2i, start: Vector2, weights: Image) -> void:
+	var patches := PatchChunk.new()
+	patches.position = start
+	patches.entries = OrganicPatches.entries_for_chunk(layout, chunk, _patch_variants)
+	patches.textures = _patch_textures
+	patches.weights = ImageTexture.create_from_image(weights)
+	patches.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	var shader_material := ShaderMaterial.new()
+	shader_material.shader = PATCH_SHADER
+	shader_material.set_shader_parameter("biome_weights", patches.weights)
+	shader_material.set_shader_parameter("chunk_origin", start)
+	shader_material.set_shader_parameter("lattice_step", float(TERRAIN_STEP))
+	shader_material.set_shader_parameter("lattice_size", float(weights.get_width()))
+	patches.material = shader_material
+	_patch_chunks[chunk] = patches
+	_patch_root.add_child(patches)
+
+
 ## Retire the paired visual CanvasItems immediately from the scene tree. Texture
 ## resources are released with their nodes; no permanent visited-terrain cache.
 func unmaterialize_chunk(chunk: Vector2i) -> void:
@@ -180,6 +251,11 @@ func unmaterialize_chunk(chunk: Vector2i) -> void:
 	_terrain_chunks.erase(chunk)
 	_terrain_root.remove_child(terrain)
 	terrain.queue_free()
+	if _patch_chunks.has(chunk):
+		var patches: Node2D = _patch_chunks[chunk]
+		_patch_chunks.erase(chunk)
+		_patch_root.remove_child(patches)
+		patches.queue_free()
 	var index := _decor_order.bsearch_custom(chunk, _chunk_before)
 	if index < _decor_order.size() and _decor_order[index] == chunk:
 		_decor_order.remove_at(index)
