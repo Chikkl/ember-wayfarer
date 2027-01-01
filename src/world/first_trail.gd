@@ -3,6 +3,8 @@ extends Node2D
 ## A small, authored route layered onto the seeded forest. The ford is always
 ## open; only the marked bridge site can remove the shortcut's water barrier.
 
+const REEDS := preload("res://assets/environment/biome/bank_reeds.png")
+const BANK_MOSS := preload("res://assets/environment/biome/bank_moss_twigs.png")
 const GROUP := "first_trail"
 const BRIDGE := "trail_bridge"
 const RIVER := Rect2(256, -576, 64, 1152)
@@ -113,29 +115,62 @@ static func reserved(point: Vector2) -> bool:
 
 
 func _draw() -> void:
-	for path: Rect2 in PATHS:
-		draw_rect(path, Color("a69a67"))
-	draw_rect(RIVER.grow_individual(5, 0, 5, 0), Color("756f51"))
-	draw_rect(RIVER, Color("52828a"))
+	# The protected path geometry remains unchanged. Visually it is worn ground,
+	# not a bright prescribed corridor; both sides lead away into the landscape.
+	var routes := [
+		[Vector2(122, 54), Vector2(180, 34), Vector2(218, 29), Vector2(244, 36)],
+		[Vector2(196, 30), Vector2(186, 114), Vector2(200, 190), Vector2(194, 286)],
+		[Vector2(194, 286), Vector2(246, 289), Vector2(328, 287), Vector2(362, 283)],
+		[Vector2(362, 285), Vector2(371, 186), Vector2(356, 98), Vector2(364, 33)],
+		[Vector2(332, 33), Vector2(364, 33), Vector2(412, 27), Vector2(480, 36), Vector2(540, 58)],
+		[Vector2(400, 29), Vector2(436, -2), Vector2(482, -38)],
+	]
+	for route: Array in routes:
+		var points := PackedVector2Array(route)
+		draw_polyline(points, Color("969364"), 29, true)
+		draw_polyline(points, Color("aaa173"), 20, true)
+	# Irregular silt and reeds on dry land; the water boundary stays readable.
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 72
+	for y in range(-562, 570, 18):
+		var left := Vector2(RIVER.position.x - rng.randf_range(4, 12), y)
+		var right := Vector2(RIVER.end.x + rng.randf_range(4, 12), y)
+		draw_circle(left, rng.randf_range(8, 14), Color("b2a57a"))
+		draw_circle(right, rng.randf_range(8, 14), Color("b2a57a"))
+		if (y + 562) % 54 == 0 and not (y >= -10 and y <= 74) and not (y >= 246 and y <= 330):
+			draw_texture_rect(
+				REEDS, Rect2(left - Vector2(64, 112) * 0.20, Vector2(128, 128) * 0.20), false
+			)
+			draw_texture_rect(
+				BANK_MOSS, Rect2(right - Vector2(64, 112) * 0.22, Vector2(128, 128) * 0.22), false
+			)
+		if not (y >= -10 and y <= 74) and not (y >= 246 and y <= 330):
+			for i in 3:
+				draw_line(
+					left + Vector2(i * 2, 1), left + Vector2(i * 3 - 3, -8), Color("697a49"), 1.5
+				)
+				draw_line(
+					right + Vector2(i * 2, 1), right + Vector2(i * 3 - 3, -8), Color("697a49"), 1.5
+				)
+	draw_rect(RIVER, Color("5d8984"))
+	draw_rect(RIVER.grow_individual(-10, 0, -10, 0), Color("537e7d"))
 	for y in range(-560, 576, 38):
-		draw_line(Vector2(265, y), Vector2(299, y + 6), Color("79a6a4"), 2)
-	draw_rect(FORD, Color("9da99a"))
-	for i in 4:
-		draw_circle(Vector2(265 + 15 * i, 283 + (i % 2) * 7), 7, Color("c5c6ab"))
+		draw_line(Vector2(265, y), Vector2(299, y + 6), Color("83aaa0"), 1.5, true)
+	draw_rect(FORD, Color("a9b29b"))
+	for i in 5:
+		draw_circle(Vector2(262 + 13 * i, 283 + (i % 2) * 7), 7, Color("c5c6ab"))
 	if _open:
 		draw_rect(SITE, Color("664931"))
 		for i in 16:
 			draw_rect(Rect2(226 + 8 * i, 4, 6, 56), Color("ba9b69"))
 	else:
-		draw_rect(SITE, Color(0.9, 0.8, 0.57, 0.75), false, 2)
+		# Remnants of old bridge posts, no glowing quest marker or destination sign.
 		for x in [224, 352]:
 			for y in [4, 60]:
 				draw_circle(Vector2(x, y), 5, Color("664931"))
-	_sign(Vector2(176, -38), "Мостик →")
-	_sign(Vector2(176, -11), "Брод ↓")
-	_sign(Vector2(394, -38), "Старая тропа")
-	_sign(Vector2(394, -11), "Роща →")
+				draw_circle(Vector2(x - 1, y - 1), 2, Color("b49b6a"))
 	_sign(Vector2(180, 246), "Брод →")
+	_sign(Vector2(360, 246), "← Брод")
 
 
 func _sign(at: Vector2, label: String) -> void:

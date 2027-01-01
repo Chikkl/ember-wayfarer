@@ -2,15 +2,9 @@ extends Node2D
 ## Prototype world: the player wakes up by a burning campfire in a small forest.
 
 const NODE_SCENE := preload("res://src/world/resource_node.tscn")
-## How many resource nodes of each kind the world starts with.
-const NODE_COUNTS := {"tree": 70, "bush": 45, "ground_stick": 60, "ground_stone": 40}
-## Nodes that grow: they keep CAMP_CLEARING_TILES away from the camp edge.
-const GROWING_NODES: Array[String] = ["tree", "bush"]
-const WORLD_HALF_SIZE_TILES := 40.0
-const CAMP_CLEARING_TILES := 2.0
-## Sticks and stones lie anywhere but right at the fire.
-const FIRE_CLEARING_TILES := 1.5
-const WORLD_SEED := 7
+## -1 means a fresh world. Tests and captures set the legacy seed explicitly.
+@export var world_seed := -1
+var layout: WorldLayout
 
 @onready var _world: Node2D = $World
 @onready var _campfire: Node2D = $World/Campfire
@@ -22,16 +16,37 @@ const WORLD_SEED := 7
 func _ready() -> void:
 	_build_mode.setup(_player)
 	_player.build_mode = _build_mode
-	var rng := RandomNumberGenerator.new()
-	rng.seed = WORLD_SEED
-	for node_id: String in NODE_COUNTS:
-		_scatter(node_id, NODE_COUNTS[node_id], rng)
-	for node_id: String in FirstTrail.GROVE_NODES:
-		for point: Vector2 in FirstTrail.GROVE_NODES[node_id]:
-			_spawn_node(node_id, point)
-	var take := CaptureDirector.take_from_args(OS.get_cmdline_user_args())
+	var args := OS.get_cmdline_user_args()
+	var take := CaptureDirector.take_from_args(args)
+	world_seed = _choose_seed(args, take)
+	layout = WorldLayout.new(world_seed)
+	_campfire.position = layout.camp
+	_player.position = layout.camp + Vector2(36, 44)
+	var camera: Camera2D = _player.get_node("Camera")
+	camera.reset_smoothing()
+	camera.force_update_scroll()
+	if not layout.river:
+		$FirstTrail.free()
+		_player.recipe_tree.excluded_recipes.append(FirstTrail.BRIDGE)
+	$Ground.setup(layout)
+	for node in layout.nodes:
+		_spawn_node(node.kind, node.point)
+	print("world seed: %d" % world_seed)
 	if not take.is_empty():
 		_start_capture(take)
+
+
+func _choose_seed(args: PackedStringArray, take: String) -> int:
+	if not take.is_empty():
+		return WorldLayout.LEGACY_SEED
+	if world_seed >= 0:
+		return world_seed
+	for arg in args:
+		if arg.begins_with("--seed=") and arg.trim_prefix("--seed=").is_valid_int():
+			return absi(arg.trim_prefix("--seed=").to_int())
+	var rng := RandomNumberGenerator.new()
+	rng.randomize()
+	return rng.randi()
 
 
 ## Capture mode for reels and visual reviews: docs/captures.md, "Режим съёмки".
@@ -49,22 +64,6 @@ func _start_capture(take: String) -> void:
 	var director := CaptureDirector.new()
 	director.setup(CaptureTakes.ALL[take], _player, _campfire, _hud)
 	add_child(director)
-
-
-func _scatter(node_id: String, count: int, rng: RandomNumberGenerator) -> void:
-	var clearing := FIRE_CLEARING_TILES
-	if node_id in GROWING_NODES:
-		clearing = ComfortItem.radius_px_for("campfire") / Units.TILE_PX + CAMP_CLEARING_TILES
-	var clearing_px := clearing * Units.TILE_PX
-	var half_size_px := WORLD_HALF_SIZE_TILES * Units.TILE_PX
-	var placed := 0
-	while placed < count:
-		var point := Vector2(rng.randf_range(-1, 1), rng.randf_range(-1, 1)) * half_size_px
-		if point.distance_to(_campfire.position) < clearing_px:
-			continue
-		placed += 1
-		if not FirstTrail.reserved(point) and not FirstTrail.GROVE.has_point(point):
-			_spawn_node(node_id, point)
 
 
 func _spawn_node(node_id: String, point: Vector2) -> void:

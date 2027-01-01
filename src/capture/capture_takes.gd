@@ -6,6 +6,24 @@ extends RefCounted
 ## Guide: docs/captures.md, "Режим съёмки".
 
 const ALL := {
+	"world-variety":
+	{
+		"steps":
+		[
+			{"do": "wait", "time": 2.0},
+			{"do": "walk_to", "at": [-5.5, -4]},
+			{"do": "wait", "time": 1.5},
+			{"do": "walk_to", "at": [-4, 1]},
+			{"do": "walk_to", "at": [-4, 8]},
+			{"do": "wait", "time": 1.5},
+			{"do": "walk_to", "at": [0, 7]},
+			{"do": "walk_to", "at": [6.1, 9]},
+			{"do": "walk_to", "at": [11.4, 9]},
+			{"do": "wait", "time": 1.5},
+			{"do": "walk_to", "at": [13, 6]},
+			{"do": "wait", "time": 2.0},
+		],
+	},
 	"first-trail-long":
 	{
 		"steps":

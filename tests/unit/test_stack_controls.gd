@@ -15,6 +15,7 @@ func before_each() -> void:
 	viewport.world_2d = World2D.new()
 	add_child_autofree(viewport)
 	scene = MAIN.instantiate()
+	scene.world_seed = WorldLayout.LEGACY_SEED
 	viewport.add_child(scene)
 	hud = scene.get_node("Hud")
 	player = hud.player

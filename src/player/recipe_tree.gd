@@ -10,6 +10,8 @@ enum State { OPEN, AVAILABLE, LOCKED }
 
 ## Rows of data/recipe_tree.csv by id, in file order.
 var nodes: Dictionary
+## World-specific recipes not applicable to this layout.
+var excluded_recipes: Array[String] = []
 
 var _open: Array[String] = []
 
@@ -37,7 +39,10 @@ func requirements(node_id: String) -> Array[String]:
 
 
 func unlocks(node_id: String) -> Array[String]:
-	return _ids(nodes[node_id].unlocks)
+	var ids := _ids(nodes[node_id].unlocks)
+	for recipe in excluded_recipes:
+		ids.erase(recipe)
+	return ids
 
 
 func cost(node_id: String) -> int:

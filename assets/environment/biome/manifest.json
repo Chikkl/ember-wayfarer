@@ -1,0 +1,159 @@
+{
+  "version": 1,
+  "origin": "Original AI-generated game art, based on the user-approved Ember Wayfarer 2.5D concept; no third-party stock assets used.",
+  "texture_size": [
+    128,
+    128
+  ],
+  "ground_anchor": [
+    64,
+    112
+  ],
+  "intended_use": "Low non-interactive decoration. Spawn by biome after walkability and resource reservations. No collision, no interaction highlight. Keep clearance around resource objects and paths.",
+  "assets": [
+    {
+      "file": "meadow_grass.png",
+      "biome": "meadow",
+      "alpha_bounds": [
+        12,
+        41,
+        116,
+        112
+      ],
+      "ground_anchor": [
+        64,
+        112
+      ],
+      "world_width_px": 22,
+      "world_height_px": 15.0,
+      "sprite_scale": 0.2115,
+      "notes": "low grass; non-interactive"
+    },
+    {
+      "file": "meadow_flowers.png",
+      "biome": "meadow",
+      "alpha_bounds": [
+        14,
+        18,
+        115,
+        112
+      ],
+      "ground_anchor": [
+        64,
+        112
+      ],
+      "world_width_px": 22,
+      "world_height_px": 20.5,
+      "sprite_scale": 0.2178,
+      "notes": "cream wildflowers; non-interactive"
+    },
+    {
+      "file": "forest_fern.png",
+      "biome": "forest",
+      "alpha_bounds": [
+        12,
+        42,
+        116,
+        112
+      ],
+      "ground_anchor": [
+        64,
+        112
+      ],
+      "world_width_px": 28,
+      "world_height_px": 18.8,
+      "sprite_scale": 0.2692,
+      "notes": "fern; non-interactive"
+    },
+    {
+      "file": "forest_bush.png",
+      "biome": "forest",
+      "alpha_bounds": [
+        12,
+        41,
+        116,
+        112
+      ],
+      "ground_anchor": [
+        64,
+        112
+      ],
+      "world_width_px": 30,
+      "world_height_px": 20.5,
+      "sprite_scale": 0.2885,
+      "notes": "low bush without berries; non-interactive"
+    },
+    {
+      "file": "rocky_moss_stones.png",
+      "biome": "rocky",
+      "alpha_bounds": [
+        12,
+        55,
+        116,
+        112
+      ],
+      "ground_anchor": [
+        64,
+        112
+      ],
+      "world_width_px": 30,
+      "world_height_px": 16.4,
+      "sprite_scale": 0.2885,
+      "notes": "mossy flat stones; non-interactive"
+    },
+    {
+      "file": "forest_leaf_litter.png",
+      "biome": "forest",
+      "alpha_bounds": [
+        12,
+        46,
+        116,
+        112
+      ],
+      "ground_anchor": [
+        64,
+        112
+      ],
+      "world_width_px": 26,
+      "world_height_px": 16.5,
+      "sprite_scale": 0.25,
+      "notes": "flat leaf litter; non-interactive"
+    },
+    {
+      "file": "bank_reeds.png",
+      "biome": "bank",
+      "alpha_bounds": [
+        17,
+        18,
+        112,
+        112
+      ],
+      "ground_anchor": [
+        64,
+        112
+      ],
+      "world_width_px": 24,
+      "world_height_px": 23.7,
+      "sprite_scale": 0.2526,
+      "notes": "tall narrow sedge; non-interactive"
+    },
+    {
+      "file": "bank_moss_twigs.png",
+      "biome": "bank",
+      "alpha_bounds": [
+        12,
+        51,
+        116,
+        112
+      ],
+      "ground_anchor": [
+        64,
+        112
+      ],
+      "world_width_px": 30,
+      "world_height_px": 17.6,
+      "sprite_scale": 0.2885,
+      "notes": "small moss/twig cluster; non-interactive"
+    }
+  ]
+}
