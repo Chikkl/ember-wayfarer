@@ -6,10 +6,10 @@ const METRIC := preload("res://src/world/debug/biome_scale_metrics.gd")
 
 
 func test_large_field_extent_spacing_and_order() -> void:
-	var a := WorldLayout.new(29, WorldLayout.VERSION, false)
-	var b := WorldLayout.new(29, WorldLayout.VERSION, false)
+	var a := WorldLayout.new(29, WorldLayout.V4_VERSION, false)
+	var b := WorldLayout.new(29, WorldLayout.V4_VERSION, false)
 	assert_eq(a.half, 12288.0)
-	assert_eq(WorldLayout.finite_chunks().size(), 2304)
+	assert_eq(WorldLayout.finite_chunks(WorldLayout.V4_VERSION).size(), 2304)
 	assert_eq(a.resource_chunk(Vector2i(-25, 0)), [])
 	assert_eq(a.decor_chunk(Vector2i(24, 0)), [])
 	assert_eq(a.resource_chunk(Vector2i(8388608, 0)), [])
@@ -37,8 +37,8 @@ func test_decor_over_terrain_draw_order_is_independent_of_chunk_load_order() -> 
 	var b := GROUND.new()
 	add_child_autofree(a)
 	add_child_autofree(b)
-	a.setup(WorldLayout.new(29, WorldLayout.VERSION, false))
-	b.setup(WorldLayout.new(29, WorldLayout.VERSION, false))
+	a.setup(WorldLayout.new(29, WorldLayout.V4_VERSION, false))
+	b.setup(WorldLayout.new(29, WorldLayout.V4_VERSION, false))
 	var chunks := [Vector2i(-1, 0), Vector2i(0, 0), Vector2i(0, 1)]
 	for chunk: Vector2i in chunks:
 		a.materialize_chunk(chunk)
@@ -69,7 +69,7 @@ func test_decor_over_terrain_draw_order_is_independent_of_chunk_load_order() -> 
 
 
 func test_distant_stone_decor_triangulates_at_its_chunk_local_coordinates() -> void:
-	var layout := WorldLayout.new(99, WorldLayout.VERSION, false)
+	var layout := WorldLayout.new(99, WorldLayout.V4_VERSION, false)
 	var chunk := Vector2i(18, -16)
 	var found := false
 	for entry in layout.decor_chunk(chunk):
@@ -88,7 +88,7 @@ func test_distant_stone_decor_triangulates_at_its_chunk_local_coordinates() -> v
 
 func test_v4_coherent_biomes_and_less_clutter_without_losing_useful_density() -> void:
 	var old := METRIC.large_profile_summary(METRIC.SEEDS, WorldLayout.V3_VERSION)
-	var current := METRIC.large_profile_summary(METRIC.SEEDS, WorldLayout.VERSION)
+	var current := METRIC.large_profile_summary(METRIC.SEEDS, WorldLayout.V4_VERSION)
 	assert_gte(current.mean_run_px, 3840.0, "Mean dominant run at 128px/s reaches 30s")
 	assert_gte(current.median_run_px, 2500)
 	assert_gte(current.seeds_with_30s_route, 8)
@@ -112,6 +112,7 @@ func _new_main(seed: int, size := Vector2i(1280, 720)) -> Node2D:
 	add_child_autofree(viewport)
 	var scene := MAIN.instantiate()
 	scene.world_seed = seed
+	scene.world_version = WorldLayout.V4_VERSION
 	viewport.add_child(scene)
 	return scene
 

@@ -91,7 +91,7 @@ func setup(world_layout: WorldLayout) -> void:
 	_decor_root = null
 	_terrain_chunks.clear()
 	_decor_order.clear()
-	if layout.version == WorldLayout.VERSION:
+	if layout.version >= WorldLayout.V4_VERSION:
 		# Equal z-index keeps both under FirstTrail/World. Scene tree order
 		# guarantees that every opaque terrain texture is drawn before any decal.
 		_terrain_root = Node2D.new()
@@ -108,16 +108,19 @@ func setup(world_layout: WorldLayout) -> void:
 
 
 func _draw() -> void:
+	# V5 uses only actual generated terrain, not a giant fallback rectangle.
+	if layout != null and layout.version == WorldLayout.VERSION:
+		return
 	var half := (
 		layout.half
-		if layout != null and layout.version == WorldLayout.VERSION
+		if layout != null and layout.version >= WorldLayout.V4_VERSION
 		else SIZE_TILES * Units.TILE_PX / 2.0
 	)
 	draw_rect(Rect2(-half, -half, half * 2.0, half * 2.0), BASE)
 	if layout == null:
 		return
 	if layout.field != null:
-		if layout.version != WorldLayout.VERSION:
+		if layout.version < WorldLayout.V4_VERSION:
 			_draw_coordinate_world(half)
 		return
 	var rng := RandomNumberGenerator.new()
@@ -166,6 +169,23 @@ func materialize_chunk(chunk: Vector2i) -> void:
 	_decor_order.insert(index, chunk)
 	_decor_root.add_child(decals)
 	_decor_root.move_child(decals, index)
+
+
+## Retire the paired visual CanvasItems immediately from the scene tree. Texture
+## resources are released with their nodes; no permanent visited-terrain cache.
+func unmaterialize_chunk(chunk: Vector2i) -> void:
+	if not _terrain_chunks.has(chunk):
+		return
+	var terrain: Node2D = _terrain_chunks[chunk]
+	_terrain_chunks.erase(chunk)
+	_terrain_root.remove_child(terrain)
+	terrain.queue_free()
+	var index := _decor_order.bsearch_custom(chunk, _chunk_before)
+	if index < _decor_order.size() and _decor_order[index] == chunk:
+		_decor_order.remove_at(index)
+		var decals := _decor_root.get_child(index)
+		_decor_root.remove_child(decals)
+		decals.queue_free()
 
 
 static func _chunk_before(a: Vector2i, b: Vector2i) -> bool:

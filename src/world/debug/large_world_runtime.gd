@@ -5,7 +5,7 @@ const MAIN := preload("res://src/main.tscn")
 
 
 func _ready() -> void:
-	for version in [WorldLayout.V3_VERSION, WorldLayout.VERSION]:
+	for version in [WorldLayout.V3_VERSION, WorldLayout.V4_VERSION]:
 		for seed in [7, 29, 81, 99]:
 			var viewport := SubViewport.new()
 			viewport.size = Vector2i(1280, 720)

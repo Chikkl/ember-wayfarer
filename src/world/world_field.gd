@@ -1,10 +1,11 @@
 class_name WorldField
 extends RefCounted
-## Coordinate kernel supporting v2, v3 and v4 biome profiles. Every field and random
+## Coordinate kernel supporting v2–v5 biome profiles. Every field and random
 ## draw is keyed by seed,
 ## domain and signed global coordinates. No mutable PRNG cursor.
 
-const VERSION := 4
+const VERSION := 5
+const V4_VERSION := 4
 const V3_VERSION := 3
 const V2_VERSION := 2
 ## Keep the coordinate identity schema fixed across calibrated fields.
@@ -45,12 +46,14 @@ var _ridge: FastNoiseLite
 
 func _init(world_seed: int, world_version := VERSION) -> void:
 	seed = world_seed
-	version = world_version if world_version in [V2_VERSION, V3_VERSION, VERSION] else VERSION
-	if version == V3_VERSION or version == VERSION:
-		_macro_scale = LARGE_MACRO_SCALE if version == VERSION else MACRO_SCALE
+	version = (
+		world_version if world_version in [V2_VERSION, V3_VERSION, V4_VERSION, VERSION] else VERSION
+	)
+	if version >= V3_VERSION:
+		_macro_scale = LARGE_MACRO_SCALE if version >= V4_VERSION else MACRO_SCALE
 		# Micro relief changes only the tint; it does not feed biome weights.
 		_surface = _noise(SURFACE, 0.008, 3, FastNoiseLite.FRACTAL_RIDGED)
-	var large := version == VERSION
+	var large := version >= V4_VERSION
 	_height = _noise(HEIGHT, 0.0019 / _macro_scale, 2 if large else 4)
 	_moisture = _noise(MOISTURE, 0.0021 / _macro_scale, 2 if large else 4)
 	_temperature = _noise(TEMPERATURE, 0.0014 / _macro_scale, 2 if large else 3)

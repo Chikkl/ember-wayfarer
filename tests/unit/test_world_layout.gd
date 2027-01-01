@@ -235,7 +235,7 @@ func test_cli_seed_is_signed_and_version_is_not_implied_by_seed() -> void:
 		scene._choose_version(PackedStringArray(["--world-version=3"]), ""), WorldLayout.V3_VERSION
 	)
 	assert_eq(
-		scene._choose_version(PackedStringArray(["--world-version=4"]), ""), WorldLayout.VERSION
+		scene._choose_version(PackedStringArray(["--world-version=4"]), ""), WorldLayout.V4_VERSION
 	)
 
 
@@ -292,6 +292,7 @@ func test_actual_main_respects_seed_spawn_and_optional_creek_recipe() -> void:
 		add_child_autofree(viewport)
 		var scene := MAIN.instantiate()
 		scene.world_seed = seed
+		scene.world_version = WorldLayout.V4_VERSION
 		viewport.add_child(scene)
 		await wait_physics_frames(2)
 		var layout: WorldLayout = scene.layout
@@ -300,7 +301,7 @@ func test_actual_main_respects_seed_spawn_and_optional_creek_recipe() -> void:
 		assert_eq(player.position, layout.camp + Vector2(36, 44))
 		assert_eq(scene.get_node_or_null("FirstTrail") != null, layout.river)
 		assert_eq(scene.get_node("Ground").layout, layout)
-		assert_eq(layout.version, WorldLayout.VERSION)
+		assert_eq(layout.version, WorldLayout.V4_VERSION)
 		assert_not_null(layout.field)
 		player.progression.points = 2
 		assert_true(player.recipe_tree.open("stonework", player.progression))

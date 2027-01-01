@@ -7,7 +7,7 @@ const SIZE := 192
 
 func _ready() -> void:
 	var seed := 29
-	var version := WorldField.VERSION
+	var version := WorldField.V4_VERSION
 	var output := "user://world-field-preview.png"
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--seed=") and arg.trim_prefix("--seed=").is_valid_int():
@@ -16,6 +16,10 @@ func _ready() -> void:
 			version = WorldField.V2_VERSION
 		elif arg == "--world-version=3":
 			version = WorldField.V3_VERSION
+		elif arg == "--world-version=4":
+			version = WorldField.V4_VERSION
+		elif arg == "--world-version=5":
+			version = WorldField.VERSION
 		elif arg.begins_with("--output="):
 			output = arg.trim_prefix("--output=")
 	var field := WorldField.new(seed, version)
@@ -23,7 +27,10 @@ func _ready() -> void:
 	for y in SIZE:
 		for x in SIZE:
 			var point := (
-				(Vector2(x, y) / (SIZE - 1) * 2.0 - Vector2.ONE) * WorldLayout.half_for(version)
+				(Vector2(x, y) / (SIZE - 1) * 2.0 - Vector2.ONE)
+				* WorldLayout.half_for(
+					WorldLayout.V4_VERSION if version == WorldField.VERSION else version
+				)
 			)
 			var sample := field.sample(point)
 			if sample.is_empty():

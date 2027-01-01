@@ -3,14 +3,21 @@ extends RefCounted
 ## Finite integration of the coordinate kernel. Chunks are queryable ownership
 ## units; v4 materializes nearby chunks in Main without eviction. The immutable
 ## v1 adapter reproduces the published takes, never selected by seed alone.
+## V5 queries the safe coordinate domain without whole-world enumeration.
 
 const VERSION := WorldField.VERSION
 const LEGACY_VERSION := 1
 const V2_VERSION := WorldField.V2_VERSION
 const V3_VERSION := WorldField.V3_VERSION
+const V4_VERSION := WorldField.V4_VERSION
 const LEGACY_SEED := 7
 const HALF := 40.0 * Units.TILE_PX
 const LARGE_HALF := 12288.0
+const STREAM_HALF := WorldField.MAX_COORD_PX
+## Small numerical apron, not an ordinary gameplay/world-generation boundary.
+const STREAM_GUARD_MARGIN := 16.0
+const STREAM_CAMERA_INSET := 4
+const MAX_QUERY_CACHE := 2048
 const CELL := 64
 const CHUNK_CELLS := 8
 const CHUNK_PX := CELL * CHUNK_CELLS
@@ -44,7 +51,7 @@ func _init(world_seed: int, world_version := VERSION, populate := true) -> void:
 	seed = world_seed
 	version = (
 		world_version
-		if world_version in [LEGACY_VERSION, V2_VERSION, V3_VERSION, VERSION]
+		if world_version in [LEGACY_VERSION, V2_VERSION, V3_VERSION, V4_VERSION, VERSION]
 		else VERSION
 	)
 	half = half_for(version)
@@ -59,7 +66,7 @@ func _init(world_seed: int, world_version := VERSION, populate := true) -> void:
 	river = field.unit(WorldField.RIVER, Vector2i.ZERO) < 0.33
 	_choose_camp()
 	_make_anchors()
-	if populate:
+	if populate and version != VERSION:
 		for chunk in finite_chunks(version):
 			nodes.append_array(resource_chunk(chunk))
 
@@ -146,10 +153,24 @@ static func _chunk_axis(value: float) -> int:
 
 
 static func half_for(profile: int) -> float:
-	return LARGE_HALF if profile == VERSION else HALF
+	if profile == VERSION:
+		return STREAM_HALF
+	return LARGE_HALF if profile == V4_VERSION else HALF
 
 
+func playable_half() -> float:
+	return half - STREAM_GUARD_MARGIN if version == VERSION else half
+
+
+func playable_bounds() -> Rect2:
+	var extent := playable_half()
+	return Rect2(-Vector2.ONE * extent, Vector2.ONE * extent * 2.0)
+
+
+## Streaming callers request individual chunks, never allocate the 16M-chunk domain.
 static func finite_chunks(profile := VERSION) -> Array[Vector2i]:
+	if profile == VERSION:
+		return []
 	var extent := half_for(profile)
 	var chunks: Array[Vector2i] = []
 	for y in range(floori(-extent / CHUNK_PX), ceili(extent / CHUNK_PX)):
@@ -185,6 +206,11 @@ func _in_world(point: Vector2) -> bool:
 
 
 func _raw(cell: Vector2i) -> Dictionary:
+	if (
+		version == VERSION
+		and (_raw_cache.size() >= MAX_QUERY_CACHE or _accepted_cache.size() >= MAX_QUERY_CACHE)
+	):
+		_clear_query_cache()
 	if not _index_in_world(cell, CELL):
 		return {}
 	if _raw_cache.has(cell):
@@ -302,6 +328,8 @@ func resource_chunk(chunk: Vector2i) -> Array[Dictionary]:
 	for node in _anchors:
 		if chunk_for(node.point) == chunk:
 			result.append(node.duplicate())
+	if version == VERSION:
+		_clear_query_cache()
 	return result
 
 
@@ -336,7 +364,7 @@ func decor_chunk(chunk: Vector2i) -> Array[Dictionary]:
 	for y in range(start.y, start.y + count):
 		for x in range(start.x, start.x + count):
 			var cell := Vector2i(x, y)
-			if field.unit(WorldField.DECOR, cell, 0) > (0.035 if version == VERSION else 0.14):
+			if field.unit(WorldField.DECOR, cell, 0) > (0.035 if version >= V4_VERSION else 0.14):
 				continue
 			var point := (
 				Vector2(cell) * DECOR_CELL
@@ -363,7 +391,19 @@ func decor_chunk(chunk: Vector2i) -> Array[Dictionary]:
 					"seed": WorldField.keyed_hash(seed, WorldField.DECOR, x, y, 5)
 				}
 			)
+	if version == VERSION:
+		_clear_query_cache()
 	return result
+
+
+func _clear_query_cache() -> void:
+	_raw_cache.clear()
+	_accepted_cache.clear()
+
+
+## Pure query memoization is bounded in streaming worlds; no visited-world cache.
+func query_cache_size() -> int:
+	return _raw_cache.size() + _accepted_cache.size()
 
 
 ## Shared samples include both edges, at global pixel coordinates. Future

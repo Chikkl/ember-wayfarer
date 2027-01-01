@@ -41,8 +41,16 @@ func _ready() -> void:
 			chunk = Vector2i(parts[0].to_int(), parts[1].to_int())
 		elif arg.begins_with("--output="):
 			output = arg.trim_prefix("--output=")
-	if version not in [WorldLayout.V2_VERSION, WorldLayout.V3_VERSION, WorldLayout.VERSION]:
-		push_error("Use a coordinate profile, version 2, 3 or 4")
+	if (
+		version
+		not in [
+			WorldLayout.V2_VERSION,
+			WorldLayout.V3_VERSION,
+			WorldLayout.V4_VERSION,
+			WorldLayout.VERSION
+		]
+	):
+		push_error("Use a coordinate profile, version 2, 3, 4 or 5")
 		get_tree().quit(1)
 		return
 	var layout := WorldLayout.new(seed, version, false)

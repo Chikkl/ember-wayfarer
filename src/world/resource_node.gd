@@ -38,7 +38,7 @@ const BAR_COLOR := Color("f2d16b")
 @export var node_id := "tree"
 
 var harvest: NodeHarvest
-## Empty in historical profiles. Respawns and loot remain reachable at v4 borders.
+## Empty in historical profiles. Respawns and loot remain reachable at technical borders.
 var world_bounds := Rect2()
 ## The player's current target: drawn with a ring at the base.
 var highlighted := false:
@@ -60,6 +60,8 @@ var _home := Vector2.ZERO
 var _comeback_left := 0.0
 var _comeback_id := ""
 var _respawn_radius_px: float
+## Dirty only after a real hit/restore; pristine generated nodes need no snapshot.
+var _stream_changed := false
 
 @onready var _base: CollisionShape2D = $Base
 
@@ -84,6 +86,8 @@ func is_workable() -> bool:
 ## One hit by the player with a tool of [param power]: the node shakes and drops
 ## its loot for this hit. Returns the loot as {item_id: count}.
 func hit(power := 1.0) -> Dictionary:
+	if not harvest.is_depleted() and power > 0.0:
+		_stream_changed = true
 	var loot := harvest.hit(power)
 	_bar = BAR_TIME
 	_start_shake()
@@ -98,6 +102,46 @@ func hit(power := 1.0) -> Dictionary:
 ## Seconds until the node comes back, 0 if it is not waiting.
 func comeback_left() -> float:
 	return _comeback_left
+
+
+## Streaming snapshots are sparse and preserve the original seeded zone (the
+## descriptor creates that zone before state is restored), RNG and durability.
+func stream_snapshot() -> Dictionary:
+	if not _stream_changed:
+		return {}
+	return {
+		"id": node_id,
+		"point": global_position,
+		"hits_left": harvest.hits_left,
+		"visible": visible,
+		"comeback_id": _comeback_id,
+		"comeback_left": _comeback_left,
+		"rng_state": _rng.state,
+		"bar": _bar,
+		"shake": _shake
+	}
+
+
+## Elapsed game time (not wall clock) advances the respawn while unloaded. An
+## expired flat-node respawn tries its seeded zone on revisit, preserving current
+## buildings/player clearance; blocked retries proceed normally while loaded.
+func restore_stream_snapshot(snapshot: Dictionary, elapsed: float) -> void:
+	if snapshot.is_empty():
+		return
+	_stream_changed = true
+	_become(snapshot.id)
+	global_position = snapshot.point
+	harvest.hits_left = float(snapshot.hits_left)
+	visible = bool(snapshot.visible)
+	_rng.state = int(snapshot.rng_state)
+	_comeback_id = str(snapshot.comeback_id)
+	_comeback_left = maxf(0.0, float(snapshot.comeback_left) - elapsed)
+	_bar = maxf(0.0, float(snapshot.bar) - elapsed)
+	_shake = maxf(0.0, float(snapshot.shake) - elapsed)
+	if float(snapshot.comeback_left) > 0.0 and _comeback_left <= 0.0:
+		_come_back()
+	set_process(_bar > 0.0 or _shake > 0.0 or _comeback_left > 0.0)
+	queue_redraw()
 
 
 ## Rules: docs/systems/gathering.md, "Восстановление". A felled tree leaves a stump
