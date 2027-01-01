@@ -249,9 +249,15 @@ func _set_d04_material(layer: TerrainChunk) -> void:
 	shader_material.set_shader_parameter("biome_weights", layer.weights)
 	shader_material.set_shader_parameter("meadow_detail", D04GroundMaterial.MEADOW_BASE)
 	shader_material.set_shader_parameter("forest_detail", D04GroundMaterial.FOREST_BASE)
+	shader_material.set_shader_parameter("stone_detail", D04GroundMaterial.STONE_BASE)
+	shader_material.set_shader_parameter("heath_detail", D04GroundMaterial.HEATH_BASE)
 	shader_material.set_shader_parameter("meadow_mean", D04GroundMaterial.MEADOW_MEAN)
 	shader_material.set_shader_parameter("forest_mean", D04GroundMaterial.FOREST_MEAN)
+	shader_material.set_shader_parameter("stone_mean", D04GroundMaterial.STONE_MEAN)
+	shader_material.set_shader_parameter("heath_mean", D04GroundMaterial.HEATH_MEAN)
 	shader_material.set_shader_parameter("forest_phase", D04GroundMaterial.FOREST_PHASE)
+	shader_material.set_shader_parameter("stone_phase", D04GroundMaterial.STONE_PHASE)
+	shader_material.set_shader_parameter("heath_phase", D04GroundMaterial.HEATH_PHASE)
 	shader_material.set_shader_parameter("period_px", D04GroundMaterial.PERIOD)
 	shader_material.set_shader_parameter("detail_strength", D04GroundMaterial.STRENGTH)
 	layer.material = shader_material
@@ -323,9 +329,8 @@ func _bake_terrain() -> void:
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 
 
-## V5 art only. Meadow/forest start from their measured material means, with
-## restrained globally deterministic ridge/surface shade; the other two bases
-## stay on the original palette until corresponding original art is available.
+## V5 art only. All four bases start from their measured material means,
+## with restrained globally deterministic ridge/surface shade.
 static func d04_field_color(sample: Dictionary) -> Color:
 	if not sample.has("weights") or not sample.has("ridge"):
 		return Color.TRANSPARENT
@@ -340,17 +345,16 @@ static func d04_field_color(sample: Dictionary) -> Color:
 	):
 		return Color.TRANSPARENT
 	var shade := 1.0 + (ridge - 0.5) * 0.08 + (surface - 0.5) * 0.10
-	var meadow := D04GroundMaterial.MEADOW_MEAN * shade
-	var forest := D04GroundMaterial.FOREST_MEAN * shade
-	var color := Color(meadow.x, meadow.y, meadow.z) * weights.x
-	color += Color(forest.x, forest.y, forest.z) * weights.y
-	for i in range(2, 4):
-		var palette: Array = PALETTE[WorldField.KINDS[i]]
-		var base: Color = palette[0]
-		var accent: Color = palette[1] if surface >= 0.5 else palette[2]
-		color += base.lerp(accent, absf(surface - 0.5) * 0.35) * weights[i]
-	color.a = 1.0
-	return color
+	var mean := (
+		(
+			D04GroundMaterial.MEADOW_MEAN * weights.x
+			+ D04GroundMaterial.FOREST_MEAN * weights.y
+			+ D04GroundMaterial.STONE_MEAN * weights.z
+			+ D04GroundMaterial.HEATH_MEAN * weights.w
+		)
+		* shade
+	)
+	return Color(mean.x, mean.y, mean.z)
 
 
 static func field_color(sample: Dictionary) -> Color:

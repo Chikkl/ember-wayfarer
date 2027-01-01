@@ -5,7 +5,12 @@ const MAIN := preload("res://src/main.tscn")
 
 
 func test_actual_art_has_lossless_wrap_and_transparent_patch_borders() -> void:
-	for texture: Texture2D in [D04GroundMaterial.MEADOW_BASE, D04GroundMaterial.FOREST_BASE]:
+	for texture: Texture2D in [
+		D04GroundMaterial.MEADOW_BASE,
+		D04GroundMaterial.FOREST_BASE,
+		D04GroundMaterial.STONE_BASE,
+		D04GroundMaterial.HEATH_BASE
+	]:
 		var image := texture.get_image()
 		assert_eq(image.get_size(), Vector2i(512, 512))
 		var seamless := true
@@ -14,7 +19,9 @@ func test_actual_art_has_lossless_wrap_and_transparent_patch_borders() -> void:
 			seamless = seamless and image.get_pixel(0, i) == image.get_pixel(511, i)
 		assert_true(seamless)
 		assert_true(image.has_mipmaps())
+	assert_eq(D04GroundMaterial.PATCHES.size(), 4)
 	for kind: String in D04GroundMaterial.PATCHES:
+		assert_eq(D04GroundMaterial.PATCHES[kind].size(), 3)
 		for texture: Texture2D in D04GroundMaterial.PATCHES[kind]:
 			var image := texture.get_image()
 			assert_eq(image.get_size(), Vector2i(384, 256))
@@ -29,22 +36,27 @@ func test_actual_art_has_lossless_wrap_and_transparent_patch_borders() -> void:
 			assert_true(image.get_used_rect().has_area())
 
 
-func test_base_color_uses_source_means_not_old_green_and_fallback_stays_exact() -> void:
-	var meadow := {"weights": Vector4(1, 0, 0, 0), "ridge": 0.5}
-	var forest := {"weights": Vector4(0, 1, 0, 0), "ridge": 0.5}
-	var meadow_mean := D04GroundMaterial.MEADOW_MEAN
-	var forest_mean := D04GroundMaterial.FOREST_MEAN
-	assert_eq(GROUND.d04_field_color(meadow), Color(meadow_mean.x, meadow_mean.y, meadow_mean.z))
-	assert_eq(GROUND.d04_field_color(forest), Color(forest_mean.x, forest_mean.y, forest_mean.z))
-	assert_ne(GROUND.d04_field_color(meadow), GROUND.field_color(meadow))
-	var mixed := {"weights": Vector4(0.5, 0.5, 0, 0), "ridge": 0.5}
-	var mix_mean := (meadow_mean + forest_mean) / 2.0
-	assert_eq(GROUND.d04_field_color(mixed), Color(mix_mean.x, mix_mean.y, mix_mean.z))
-	for sample in [
-		{"weights": Vector4(0, 0, 1, 0), "ridge": 0.6, "surface": 0.3},
-		{"weights": Vector4(0, 0, 0, 1), "ridge": 0.2, "surface": 0.7},
-	]:
-		assert_eq(GROUND.d04_field_color(sample), GROUND.field_color(sample))
+func test_base_color_uses_all_four_real_source_means_and_soft_mix() -> void:
+	var means := [
+		D04GroundMaterial.MEADOW_MEAN,
+		D04GroundMaterial.FOREST_MEAN,
+		D04GroundMaterial.STONE_MEAN,
+		D04GroundMaterial.HEATH_MEAN
+	]
+	var mix_mean := Vector3.ZERO
+	for index in 4:
+		var weights := Vector4.ZERO
+		weights[index] = 1.0
+		var sample := {"weights": weights, "ridge": 0.5}
+		var mean: Vector3 = means[index]
+		assert_eq(GROUND.d04_field_color(sample), Color(mean.x, mean.y, mean.z))
+		assert_ne(GROUND.d04_field_color(sample), GROUND.field_color(sample))
+		mix_mean += mean / 4.0
+	var mixed := {"weights": Vector4(0.25, 0.25, 0.25, 0.25), "ridge": 0.5}
+	var color := GROUND.d04_field_color(mixed)
+	assert_almost_eq(color.r, mix_mean.x, 0.00001)
+	assert_almost_eq(color.g, mix_mean.y, 0.00001)
+	assert_almost_eq(color.b, mix_mean.z, 0.00001)
 
 
 func test_d04_ground_scene_opt_in_is_v5_only_and_old_chunk_pixels_match() -> void:
@@ -87,6 +99,16 @@ func test_production_weights_and_bases_match_across_natural_signed_seams() -> vo
 		assert_eq(
 			terrain.material.get_shader_parameter("forest_detail"), D04GroundMaterial.FOREST_BASE
 		)
+		assert_eq(
+			terrain.material.get_shader_parameter("stone_detail"), D04GroundMaterial.STONE_BASE
+		)
+		assert_eq(
+			terrain.material.get_shader_parameter("heath_detail"), D04GroundMaterial.HEATH_BASE
+		)
+		assert_eq(terrain.material.get_shader_parameter("stone_mean"), D04GroundMaterial.STONE_MEAN)
+		assert_eq(terrain.material.get_shader_parameter("heath_mean"), D04GroundMaterial.HEATH_MEAN)
+		assert_eq(terrain.material.get_shader_parameter("stone_phase"), Vector2(199, 149))
+		assert_eq(terrain.material.get_shader_parameter("heath_phase"), Vector2(51, 211))
 		assert_eq(terrain.material.get_shader_parameter("period_px"), 192.0)
 		assert_eq(terrain.material.get_shader_parameter("forest_phase"), Vector2(103, 59))
 		assert_almost_eq(terrain.material.get_shader_parameter("detail_strength"), 0.66, 0.001)
@@ -173,3 +195,39 @@ func test_normal_main_enables_d04_and_stream_retirement_reconstructs_material() 
 	assert_eq(ground._terrain_chunks[chunk].weights.get_image().get_data(), weights_data)
 	assert_eq(ground._patch_chunks[chunk].entries, patch_entries)
 	assert_eq(scene.materialization_stats().mutations, 0)
+
+
+func test_all_four_actual_patch_families_use_native_widths_and_cross_real_seams() -> void:
+	var layout := WorldLayout.new(29, WorldLayout.VERSION, false)
+	var profiles := D04GroundMaterial.patch_profiles(D04GroundMaterial.PATCHES)
+	var seen := {}
+	var crossings := {}
+	# Technical field queries only, no special player spawn or route.
+	for y in range(-24, 25, 3):
+		var last := {}
+		for x in range(-24, 25):
+			var chunk := Vector2i(x, y)
+			var entries := OrganicPatches.entries_for_chunk(layout, chunk, profiles)
+			assert_lte(entries.size(), 36)
+			var now := {}
+			for entry in entries:
+				var width: Vector2 = D04GroundMaterial.WIDTHS[entry.kind][entry.variant]
+				assert_between(entry.full_rect.size.x, width.x, width.y)
+				assert_almost_eq(entry.full_rect.size.x / entry.full_rect.size.y, 1.5, 0.0001)
+				assert_between(entry.opacity, 0.8, 1.0)
+				assert_true(Rect2(Vector2(chunk) * 512, Vector2.ONE * 512).encloses(entry.rect))
+				seen[entry.kind] = true
+				if last.has(entry.key):
+					assert_eq(last[entry.key].full_rect, entry.full_rect)
+					assert_almost_eq(last[entry.key].uv.end.x, entry.uv.position.x, 0.0001)
+					assert_false(last[entry.key].rect.intersects(entry.rect))
+					crossings[entry.kind] = true
+				now[entry.key] = entry
+			last = now
+			if seen.size() == 4 and crossings.size() == 4:
+				break
+		if seen.size() == 4 and crossings.size() == 4:
+			break
+	assert_eq(seen.size(), 4)
+	assert_eq(crossings.size(), 4, "Every actual material family crosses a chunk boundary")
+	assert_eq(layout.query_cache_size(), 0)

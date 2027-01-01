@@ -1,5 +1,5 @@
 {
-  "status": "Local D06 meadow/woodland visual prototype; pending graphical and owner approval; stone/heath temporary legacy flat palette.",
+  "status": "Local D06 four-biome visual prototype; all original D04 material families integrated, pending graphical and owner acceptance.",
   "families": {
     "meadow": {
       "version": 1,
@@ -283,6 +283,294 @@
       "edge_treatment": "After preview QA, attenuated bright generated moss fringes: color adapts 48% toward base at irregular edge, alpha tapers over 15 native px. Keeps interior authored painting and naturally blends instead of sticker-like halo.",
       "source_reference": "Owner-approved Ember Wayfarer vertical-slice concept, D04 original generated art; source atlas SHA256 retained in manifest.",
       "source_status": "Representative woodland; meadow pending user acceptance; not integrated."
+    },
+    "stone": {
+      "version": 1,
+      "origin": "Original game production artwork generated from explicitly approved vertical-slice mockup and D04 woodland material.",
+      "source_atlas_sha256": "ff0528a1108816fa34bce071cd4c1c9cbcf94ada3d0f78e3d3d3976fd5676a8b",
+      "base": {
+        "file": "rocky_base_512.png",
+        "size_px": [
+          512,
+          512
+        ],
+        "world_period_px": 192,
+        "mean_srgb": [
+          146.165,
+          132.063,
+          100.052
+        ],
+        "world_phase_px": [
+          199,
+          149
+        ],
+        "wrap_horizontal_max_jump": 0,
+        "wrap_vertical_max_jump": 0,
+        "suggest_initial_strength": 0.66,
+        "notes": "Quiet warm gray-brown mineral soil, distinguishable from D04 meadow/woodland. Same 192 world px scale/strength. Use continuous global phase and exact WorldField weights.",
+        "sha256": "6fb7f167c59a18f4f237646119977dfcf5ea4117a2b2974027c1dae1378de848",
+        "actual_mean_srgb": [
+          146.165424,
+          132.062576,
+          100.052063
+        ]
+      },
+      "decals": [
+        {
+          "file": "rocky_mineral_patch.png",
+          "size_px": [
+            384,
+            256
+          ],
+          "anchor_px": [
+            192,
+            128
+          ],
+          "alpha_bounds": [
+            57,
+            18,
+            327,
+            238
+          ],
+          "opaque_fraction": 0.221,
+          "transparent_fraction": 0.584,
+          "texture_scale": 0.56296,
+          "visible_world_size": [
+            152,
+            123.85
+          ],
+          "suggested_visible_width_range_world_px": [
+            108,
+            175
+          ],
+          "alpha_sha256": "006c36998f588f4a1979724433fea819bc0f59fcc8b6c014d6b0c27253c21d80",
+          "notes": "pale integrated low mineral/sediment patch, no discrete raised stones",
+          "sha256": "224e75a887c93a31f861ca0b572cfb269c309887e622847576f7c98090dc6772",
+          "runtime_canvas_width_range": [
+            154,
+            249
+          ]
+        },
+        {
+          "file": "rocky_earth_broken.png",
+          "size_px": [
+            384,
+            256
+          ],
+          "anchor_px": [
+            192,
+            128
+          ],
+          "alpha_bounds": [
+            68,
+            18,
+            316,
+            238
+          ],
+          "opaque_fraction": 0.18,
+          "transparent_fraction": 0.639,
+          "texture_scale": 0.5,
+          "visible_world_size": [
+            124,
+            110.0
+          ],
+          "suggested_visible_width_range_world_px": [
+            78,
+            155
+          ],
+          "alpha_sha256": "82aaf066044b82b912eeecf4b43d2318a2a393ffe0890a6ba9920280ebdb9d3b",
+          "notes": "quiet darker brown exposed dirt and mineral substrate",
+          "sha256": "13664c960d2990b9070bb9c9b2538c42aa712645c83c523199a5fcdf087633aa",
+          "runtime_canvas_width_range": [
+            121,
+            240
+          ]
+        },
+        {
+          "file": "rocky_interstitial_moss.png",
+          "size_px": [
+            384,
+            256
+          ],
+          "anchor_px": [
+            192,
+            128
+          ],
+          "alpha_bounds": [
+            66,
+            18,
+            318,
+            238
+          ],
+          "opaque_fraction": 0.208,
+          "transparent_fraction": 0.611,
+          "texture_scale": 0.54762,
+          "visible_world_size": [
+            138,
+            120.48
+          ],
+          "suggested_visible_width_range_world_px": [
+            96,
+            160
+          ],
+          "alpha_sha256": "1361a633b744fd915dbf194955645487f6b0eaae94f19e2a995e5e9e6295d74e",
+          "notes": "irregular low olive moss interspersed with flat mineral soil",
+          "sha256": "7c063544bb7bcfabe60d0f4881415193800369a882828f1e54188813884ed5f6",
+          "runtime_canvas_width_range": [
+            146,
+            244
+          ]
+        }
+      ],
+      "edge_treatment": "Attenuate generated pale fringe, color adapts 48% toward base at irregular edge and alpha tapers over 15 native px. All patch color details flat, no fake raised prop.",
+      "placement": "Decals are ground-only translucent RGBA; no colliders, z below objects. Stable global seed/candidate position and biome weights, no chunk resets; selection/opacity fade with rocky membership, avoid water and reserved placements. Use loose patch groups rather than grid; rotate -20..20deg, flip occasionally, opacity .8..1, widths 78–175 world px. Approx 18–35% ground patch coverage, quiet base; macro tint & contact shadows separate runtime layers. Ground contains no discrete stones/pickups; resource stones are individual sprites with existing logic.",
+      "preview": "True 1.5x illustrative game scale with existing resource/deco sprites and placeholder distribution, not actual Godot frame. Requires live current camera and biome transition check.",
+      "source_reference": "Owner-approved Ember Wayfarer vertical-slice concept, D04 original generated art; source atlas SHA256 retained in manifest.",
+      "source_status": "Representative rocky biome; not integrated."
+    },
+    "heath": {
+      "version": 1,
+      "origin": "Original game production artwork generated from explicitly approved vertical-slice mockup and D04 family.",
+      "source_atlas_sha256": "7ce5684ab5cac46e2fbb0c5293a48b67939f7784c212928755f7b7b5f4259e61",
+      "base": {
+        "file": "heath_base_512.png",
+        "size_px": [
+          512,
+          512
+        ],
+        "world_period_px": 192,
+        "mean_srgb": [
+          165.672,
+          144.411,
+          82.417
+        ],
+        "world_phase_px": [
+          51,
+          211
+        ],
+        "wrap_horizontal_max_jump": 0,
+        "wrap_vertical_max_jump": 0,
+        "suggest_initial_strength": 0.66,
+        "notes": "Quiet warm pale ochre and dry olive substrate. Same physical period as D04 family, distinct from meadow and rocky.",
+        "sha256": "3350a920d5d0a3e06485ba8820da0eac96b1f0b78304db8df84b69720991ba61",
+        "actual_mean_srgb": [
+          165.671524,
+          144.410862,
+          82.416592
+        ]
+      },
+      "decals": [
+        {
+          "file": "heath_fissured_earth.png",
+          "size_px": [
+            384,
+            256
+          ],
+          "anchor_px": [
+            192,
+            128
+          ],
+          "alpha_bounds": [
+            61,
+            18,
+            323,
+            238
+          ],
+          "opaque_fraction": 0.166,
+          "transparent_fraction": 0.653,
+          "texture_scale": 0.58015,
+          "visible_world_size": [
+            152,
+            127.63
+          ],
+          "suggested_visible_width_range_world_px": [
+            108,
+            175
+          ],
+          "alpha_sha256": "ae5b8e498d8a7dd0d43503e69942991a50f3eef8149fe2853ca9823697c78dea",
+          "notes": "Fine soil fissures and integrated sparse straw, no discrete pickup shapes",
+          "sha256": "2a4b5b400509dc48238c11c3bacc62b123b0378045357bc9fd2827b690babf15",
+          "runtime_canvas_width_range": [
+            158,
+            256
+          ]
+        },
+        {
+          "file": "heath_straw_earth.png",
+          "size_px": [
+            384,
+            256
+          ],
+          "anchor_px": [
+            192,
+            128
+          ],
+          "alpha_bounds": [
+            63,
+            18,
+            320,
+            238
+          ],
+          "opaque_fraction": 0.049,
+          "transparent_fraction": 0.72,
+          "texture_scale": 0.48249,
+          "visible_world_size": [
+            124,
+            106.15
+          ],
+          "suggested_visible_width_range_world_px": [
+            78,
+            155
+          ],
+          "alpha_sha256": "0cb2ea255c3263d789fd5df74b4a4ab829a0f81b2da03eaaef95d3def83e1f8c",
+          "notes": "Warm exposed ochre dirt and sparse dry straw",
+          "sha256": "f5a17b2ff774bb0d4edd88855ce2986ee9cde674c8e6cabd8bc00d4998ad2edf",
+          "runtime_canvas_width_range": [
+            117,
+            232
+          ]
+        },
+        {
+          "file": "heath_sparse_grass.png",
+          "size_px": [
+            384,
+            256
+          ],
+          "anchor_px": [
+            192,
+            128
+          ],
+          "alpha_bounds": [
+            55,
+            18,
+            329,
+            238
+          ],
+          "opaque_fraction": 0.164,
+          "transparent_fraction": 0.627,
+          "texture_scale": 0.50365,
+          "visible_world_size": [
+            138,
+            110.8
+          ],
+          "suggested_visible_width_range_world_px": [
+            96,
+            160
+          ],
+          "alpha_sha256": "4f96197bf0c53947f2824ccf1ec1defd9bb994cd5035f939b22131dfb84c3c27",
+          "notes": "Irregular subdued pale olive grass-cover patch",
+          "sha256": "48db154111999a5e4be0245caab76bd06748bca4aff9b1eb2176abd2555d4a23",
+          "runtime_canvas_width_range": [
+            135,
+            224
+          ]
+        }
+      ],
+      "edge_treatment": "Attenuated pale fringe; edge color adapts 48% toward base; alpha taper 15 native px.",
+      "placement": "Ground-only noncolliding decals, z below objects. Stable global seed/candidate position and biome weights, no chunk resets; selection/opacity fade with heath membership; avoid water/reservations. Loose irregular groups, rotation ±20deg, occasional flip, opacity .8..1, widths 78–175 world px. Approx. 18–35% ground coverage; macro tint/contact shadows separate runtime layers. No discrete pickups baked.",
+      "preview": "Illustrative game-scale composition using existing resource sprites; not actual Godot frame. requires live camera and transitions review",
+      "source_reference": "Owner-approved Ember Wayfarer vertical-slice concept, D04 original generated art; source atlas SHA256 retained in manifest.",
+      "source_status": "Representative heath biome; not integrated."
     }
   }
 }

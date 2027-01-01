@@ -8,7 +8,7 @@ const DOMAIN := 402
 const CELL := 128
 const MIN_SIDE := 64
 const MAX_SIDE := 160
-const MAX_ART_SIDE := 200
+const MAX_ART_SIDE := 256
 const PROBABILITY := 0.45
 const MAX_VARIANTS := 8
 
