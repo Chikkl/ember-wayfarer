@@ -30,7 +30,7 @@ var _at_numeric_limit := false
 var _visible_domain_error := false
 
 @onready var _world: Node2D = $World
-@onready var _campfire: Node2D = $World/Campfire
+@onready var _campfire: Campfire = $World/Campfire
 @onready var _player: Player = $World/Player
 @onready var _hud: Hud = $Hud
 @onready var _build_mode: BuildMode = $World/BuildMode
@@ -46,6 +46,7 @@ func _ready() -> void:
 	layout = WorldLayout.new(world_seed, world_version, world_version < WorldLayout.V4_VERSION)
 	world_version = layout.version
 	_player.static_world_art = world_version == WorldLayout.VERSION
+	_campfire.static_world_art = _player.static_world_art
 	_campfire.position = layout.camp
 	_player.position = layout.camp + Vector2(36, 44)
 	var camera: Camera2D = _player.get_node("Camera")

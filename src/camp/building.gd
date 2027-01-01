@@ -318,6 +318,13 @@ func _draw_list(top_left: Vector2) -> void:
 
 
 func _draw_shape(rect: Rect2, alpha: float) -> void:
+	if (
+		is_instance_valid(_player)
+		and _player.static_world_art
+		and item_id in ["log_seat", "bedroll"]
+	):
+		CampArt.draw(self, item_id, alpha)
+		return
 	match item_id:
 		FirstTrail.BRIDGE:
 			draw_rect(rect, Color(WOOD_COLOR, alpha))
