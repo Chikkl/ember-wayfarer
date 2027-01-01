@@ -28,7 +28,9 @@ func test_comfort_items_csv() -> void:
 	var items := DataLoader.index_by(rows, "id")
 	assert_eq(items.campfire.name, "Костёр", "UTF-8 names survive")
 	assert_eq(items.campfire.comfort, 2)
-	assert_eq(items.campfire.creates_camp, true)
+	assert_eq(items.campfire.radius, 6)
+	for row: Dictionary in rows:
+		assert_gt(float(row.radius), 0.0)
 
 
 func test_player_json_has_every_spec_parameter() -> void:
@@ -40,6 +42,7 @@ func test_player_json_has_every_spec_parameter() -> void:
 		"stamina_regen",
 		"stamina_regen_delay",
 		"fatigue_rate",
+		"fatigue_cost_mult",
 		"fatigue_floor",
 		"exhaust_duration",
 		"exhaust_speed_mult",
@@ -48,7 +51,7 @@ func test_player_json_has_every_spec_parameter() -> void:
 
 
 func test_data_used_by_the_prototype_exists() -> void:
-	for key in ["camp_radius", "rest_fatigue_base", "rest_per_comfort", "rest_regen_per_comfort"]:
+	for key in ["rest_fatigue_base", "rest_per_comfort", "rest_regen_per_comfort"]:
 		assert_has(DataLoader.load_json("res://data/comfort.json"), key)
 	for key in ["hit_interval", "interact_radius", "pickup_radius", "respawn_radius"]:
 		assert_has(DataLoader.load_json("res://data/gathering.json"), key)
@@ -61,4 +64,4 @@ func test_game_data_caches_tables() -> void:
 	var first: Dictionary = GameData.table("comfort_items")
 	assert_same(first, GameData.table("comfort_items"))
 	assert_has(first, "campfire")
-	assert_has(GameData.params("comfort"), "camp_radius")
+	assert_has(GameData.params("comfort"), "rest_fatigue_base")

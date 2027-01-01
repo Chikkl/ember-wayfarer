@@ -20,7 +20,7 @@ const WORLD_SEED := 7
 
 
 func _ready() -> void:
-	_build_mode.setup(_player, _campfire)
+	_build_mode.setup(_player)
 	_player.build_mode = _build_mode
 	var rng := RandomNumberGenerator.new()
 	rng.seed = WORLD_SEED
@@ -51,7 +51,7 @@ func _start_capture(take: String) -> void:
 func _scatter(node_id: String, count: int, rng: RandomNumberGenerator) -> void:
 	var clearing := FIRE_CLEARING_TILES
 	if node_id in GROWING_NODES:
-		clearing = float(GameData.params("comfort").camp_radius) + CAMP_CLEARING_TILES
+		clearing = ComfortItem.radius_px_for("campfire") / Units.TILE_PX + CAMP_CLEARING_TILES
 	var clearing_px := clearing * Units.TILE_PX
 	var half_size_px := WORLD_HALF_SIZE_TILES * Units.TILE_PX
 	var placed := 0

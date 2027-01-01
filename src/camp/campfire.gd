@@ -1,5 +1,5 @@
 extends ComfortItem
-## The starting campfire: a comfort item that creates the camp.
+## The starting campfire: a comfort item that provides warmth in its radius.
 ## Placeholder graphics until the art pass.
 
 const STONE_COLOR := Color("7a7268")

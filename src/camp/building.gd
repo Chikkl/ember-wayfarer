@@ -2,7 +2,7 @@ class_name Building
 extends ComfortItem
 ## A building of step 1. First a blueprint: it takes materials from the player
 ## and is assembled by holding the work button. Then the finished building,
-## counted by the camp if it is a comfort item.
+## providing local comfort if it is a comfort item.
 ## Rules: docs/systems/crafting.md, "Постройки" and "Разбор". Values: data/recipes.csv,
 ## data/buildings.csv. Placeholder graphics until the art pass.
 
@@ -150,7 +150,7 @@ func progress() -> float:
 	return clampf(assembled / float(_recipe.time), 0.0, 1.0)
 
 
-## Turns the blueprint into the finished building; a comfort item joins the camp count.
+## Finishes the blueprint; a comfort item starts providing comfort in its radius.
 func complete() -> void:
 	is_blueprint = false
 	if item_id == BASKET:

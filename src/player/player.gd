@@ -137,7 +137,7 @@ func start_craft(recipe_id: String) -> bool:
 	return true
 
 
-## Comfort at the player's feet: the camp they stand in, or zero outside.
+## Comfort at the player's feet, from all finished items in range.
 func current_comfort() -> int:
 	return Camp.comfort_at(get_tree(), global_position)
 

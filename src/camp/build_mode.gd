@@ -10,7 +10,7 @@ signal placed(building: Building)
 
 const VALID_COLOR := Color(0.55, 0.95, 0.45, 0.35)
 const INVALID_COLOR := Color(1.0, 0.35, 0.3, 0.35)
-const CAMP_BORDER_COLOR := Color(1.0, 0.7, 0.35, 0.6)
+const COMFORT_BORDER_COLOR := Color(1.0, 0.7, 0.35, 0.6)
 const TEARDOWN_OUTLINE_COLOR := Color(1.0, 0.6, 0.3, 0.8)
 
 var active := false
@@ -18,18 +18,14 @@ var active := false
 var recipe_id := ""
 
 var _player: Player
-var _campfire: Node2D
 var _cursor_screen := Vector2.ZERO
 var _valid := false
 var _build_radius_px: float
-var _camp_radius_px: float
 
 
-func setup(player: Player, campfire: Node2D) -> void:
+func setup(player: Player) -> void:
 	_player = player
-	_campfire = campfire
 	_build_radius_px = float(GameData.params("crafting").build_radius) * Units.TILE_PX
-	_camp_radius_px = float(GameData.params("comfort").camp_radius) * Units.TILE_PX
 	z_index = 20
 
 
@@ -140,7 +136,9 @@ func _physics_process(_delta: float) -> void:
 func _draw() -> void:
 	if not active:
 		return
-	draw_arc(_campfire.global_position, _camp_radius_px, 0.0, TAU, 96, CAMP_BORDER_COLOR, 2.0, true)
+	for item: ComfortItem in get_tree().get_nodes_in_group(ComfortItem.GROUP):
+		if not item.is_queued_for_deletion():
+			_draw_radius(item.global_position, item.radius_px(), COMFORT_BORDER_COLOR)
 	if recipe_id.is_empty():
 		for building: Building in get_tree().get_nodes_in_group(Building.BUILDINGS_GROUP):
 			draw_rect(building.footprint().grow(2.0), TEARDOWN_OUTLINE_COLOR, false, 2.0)
@@ -148,3 +146,12 @@ func _draw() -> void:
 	var rect := preview_rect()
 	draw_rect(rect, VALID_COLOR if _valid else INVALID_COLOR)
 	draw_rect(rect, Color(1, 1, 1, 0.6), false, 1.5)
+
+	var preview_anchor := Vector2(rect.get_center().x, rect.end.y)
+	var preview_color := Color(0.55, 0.95, 0.45, 0.6) if _valid else Color(1.0, 0.35, 0.3, 0.6)
+	_draw_radius(preview_anchor, ComfortItem.radius_px_for(recipe_id), preview_color)
+
+
+func _draw_radius(at: Vector2, radius: float, color: Color) -> void:
+	if radius > 0.0:
+		draw_arc(to_local(at), radius, 0.0, TAU, 96, color, 2.0, true)

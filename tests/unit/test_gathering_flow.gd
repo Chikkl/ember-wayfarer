@@ -40,7 +40,7 @@ func test_holding_strips_a_bush_into_the_inventory() -> void:
 	assert_false(bush.is_workable(), "3 hits at 0.6 s fit into 1.5 s")
 	await wait_seconds(1.0)
 	assert_eq(player.inventory.count("leaves"), 6)
-	assert_almost_eq(player.stamina.fatigue, 0.36, 0.001, "3 hits of 4 stamina were spent")
+	assert_almost_eq(player.stamina.fatigue, 0.722884, 0.001, "Three hits with base price 4")
 	assert_eq(player.progression.xp, 6, "1 xp per leaf, given when the leaves drop")
 
 
@@ -59,7 +59,7 @@ func test_chopper_fells_a_tree_with_light_quick_strikes() -> void:
 	await _hold_interact(5.7)
 	assert_eq(tree.node_id, "stump", "15 strikes every 0.4 s take 5.6 s")
 	assert_eq(tree.harvest.hits_left, 2.0, "The chopper does not take the stump")
-	assert_almost_eq(player.stamina.fatigue, 2.25, 0.001, "15 strikes of 5 stamina")
+	assert_almost_eq(player.stamina.fatigue, 4.660964, 0.001, "15 strikes with base price 5")
 	assert_eq(player.progression.xp, 14, "The same xp for a tree with any tool")
 
 
@@ -69,7 +69,7 @@ func test_axe_is_taken_over_the_chopper() -> void:
 	var tree := _place("tree")
 	await _hold_interact(3.1)
 	assert_eq(tree.node_id, "stump", "6 strikes every 0.6 s take 3.0 s")
-	assert_almost_eq(player.stamina.fatigue, 1.44, 0.001, "6 strikes of 8 stamina")
+	assert_almost_eq(player.stamina.fatigue, 2.938218, 0.001, "6 strikes with base price 8")
 
 
 func test_picked_stick_goes_straight_into_the_inventory() -> void:
