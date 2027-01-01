@@ -1,0 +1,288 @@
+{
+  "status": "Local D06 meadow/woodland visual prototype; pending graphical and owner approval; stone/heath temporary legacy flat palette.",
+  "families": {
+    "meadow": {
+      "version": 1,
+      "origin": "Original game production artwork generated from explicitly approved vertical-slice mockup, not extracted from third-party material.",
+      "source_atlas_sha256": "d29cbd9915f3c060ef934884ffb585cbbee7fb595f555e11785c71f6627fea43",
+      "base": {
+        "file": "meadow_base_512.png",
+        "size_px": [
+          512,
+          512
+        ],
+        "world_period_px": 192,
+        "mean_srgb": [
+          148.71,
+          118.269,
+          49.479
+        ],
+        "wrap_horizontal_max_jump": 0,
+        "wrap_vertical_max_jump": 0,
+        "suggest_initial_strength": 0.66,
+        "notes": "Measured open-ground medians from approved mockup; authored base mean [149,118,49], warm golden olive. Old bright green palette would shift patch edge color. Keep existing WorldField weights, use smoothly mixed biome material means and centered textures. No chunk reset. Revised displayed period to 192 world px and strength .66 after visual QA: original 256/.84 made grass blades too dominant compared with current props. Preserve fine painterly brush marks (do not blur), add existing slow world tint; larger unique decal shapes break repeat.",
+        "sha256": "1feb8f070f3a76cfe76caa3896bb0373bcd90bb8c2f2e7fbee1324897d35a691",
+        "actual_mean_srgb": [
+          148.709526,
+          118.269474,
+          49.479057
+        ]
+      },
+      "decals": [
+        {
+          "file": "meadow_earth_wide.png",
+          "size_px": [
+            384,
+            256
+          ],
+          "anchor_px": [
+            192,
+            128
+          ],
+          "alpha_bounds": [
+            18,
+            23,
+            366,
+            233
+          ],
+          "opaque_fraction": 0.388,
+          "transparent_fraction": 0.548,
+          "texture_scale": 0.43678,
+          "visible_world_size": [
+            152,
+            91.72
+          ],
+          "suggested_visible_width_range_world_px": [
+            115,
+            178
+          ],
+          "alpha_sha256": "142b28886bb55055bd04d7583028f131347062168a191ff76f23825dcd5a43bf",
+          "notes": "broad worn sandy opening, irregular grass fringe",
+          "sha256": "30d289841cc8850dc2cd05b61c0108b608d7c5c868de995f9766b0b0cfd3d85c",
+          "runtime_canvas_width_range": [
+            127,
+            196
+          ]
+        },
+        {
+          "file": "meadow_earth_broken.png",
+          "size_px": [
+            384,
+            256
+          ],
+          "anchor_px": [
+            192,
+            128
+          ],
+          "alpha_bounds": [
+            18,
+            39,
+            366,
+            218
+          ],
+          "opaque_fraction": 0.213,
+          "transparent_fraction": 0.723,
+          "texture_scale": 0.3592,
+          "visible_world_size": [
+            125,
+            64.3
+          ],
+          "suggested_visible_width_range_world_px": [
+            82,
+            155
+          ],
+          "alpha_sha256": "4545f28d73548084c1070d6b9dfbfbd7b36cae8b596bb9d027281304f3dee685",
+          "notes": "elongated broken worn opening, not a path",
+          "sha256": "fd3674ec6cefef9702e4efb08b49828804d9ee3803c73380d0ce6cf7ca3d4fb9",
+          "runtime_canvas_width_range": [
+            90,
+            171
+          ]
+        },
+        {
+          "file": "meadow_grass_moss_patch.png",
+          "size_px": [
+            384,
+            256
+          ],
+          "anchor_px": [
+            192,
+            128
+          ],
+          "alpha_bounds": [
+            18,
+            45,
+            366,
+            212
+          ],
+          "opaque_fraction": 0.281,
+          "transparent_fraction": 0.645,
+          "texture_scale": 0.39655,
+          "visible_world_size": [
+            138,
+            66.22
+          ],
+          "suggested_visible_width_range_world_px": [
+            96,
+            160
+          ],
+          "alpha_sha256": "9346488775cceda31aba294b8ddc8132465841edcf2e22815009f958b26f1e60",
+          "notes": "low mottled turf/ground-blade patch",
+          "sha256": "d1da050e7019e85d9c36683d1d8258a85a1a7b0465f3c4e616ec6c0012a2ca08",
+          "runtime_canvas_width_range": [
+            106,
+            177
+          ]
+        }
+      ],
+      "placement": "Decals are ground-only translucent RGBA; no collision, z below objects. Use stable global keyed seed and stable global positions; not pasted per tile or chunk. Use irregular sparse clusters/pairs rather than uniform wallpaper. Typical width 82–178 world px, rotate -20..20 degrees, flip occasionally, opacity .8..1; avoid overlap over campfire / paths / buildings / water. Fade decal opacity continuously by biome weights and clip water. Allow decals across chunk boundaries, no per-chunk reset or seams. Blend terrain base using continuous global UV; use linear filter, lossless color, same sRGB. Limit coverage ~18–35% ground patches; leave ample quiet short grass. Keep two silhouettes (dirt openings and turf patches) with no fake interactive items. Other biomes require matching base and 1–2 patches after approved gate.",
+      "preview": "1024x576 crop uses true 1.5x game scale for current camp/resource/deco sprites and no gameplay screenshot, no code change; shows terrain layer material/render feasibility, not final scene/hero.",
+      "source_reference": "Owner-approved Ember Wayfarer vertical-slice concept, D04 original generated art; source atlas SHA256 retained in manifest.",
+      "source_status": "Representative meadow gate before other biomes; not integrated."
+    },
+    "forest": {
+      "version": 1,
+      "origin": "Original game production artwork generated from explicitly approved vertical-slice mockup and D04 meadow source.",
+      "source_atlas_sha256": "032e2f9699733d6c2e91662cc6b986e8640947808fcc3599d1c7881be11eca9b",
+      "base": {
+        "file": "woodland_base_512.png",
+        "size_px": [
+          512,
+          512
+        ],
+        "world_period_px": 192,
+        "mean_srgb": [
+          118.199,
+          103.96,
+          49.039
+        ],
+        "world_phase_px": [
+          103,
+          59
+        ],
+        "wrap_horizontal_max_jump": 0,
+        "wrap_vertical_max_jump": 0,
+        "suggest_initial_strength": 0.66,
+        "notes": "Quiet warm moss/humus mean matching approved forest-edge ground while omitting its directional shadows. Same scale/strength as D04 meadow; use global phase and same WorldField mixed weights.",
+        "sha256": "74cd0ad5355130d6891fe14dc40e18246d5d0027e1919b81dce0cf989bdf813d",
+        "actual_mean_srgb": [
+          118.198769,
+          103.959915,
+          49.038769
+        ]
+      },
+      "decals": [
+        {
+          "file": "woodland_leaf_humus.png",
+          "size_px": [
+            384,
+            256
+          ],
+          "anchor_px": [
+            192,
+            128
+          ],
+          "alpha_bounds": [
+            18,
+            24,
+            366,
+            233
+          ],
+          "opaque_fraction": 0.301,
+          "transparent_fraction": 0.509,
+          "texture_scale": 0.43678,
+          "visible_world_size": [
+            152,
+            91.29
+          ],
+          "suggested_visible_width_range_world_px": [
+            108,
+            175
+          ],
+          "alpha_sha256": "c7540a7926b7087b71830a31a2947b94e505bc6fee057d6a7a39b26642dcc379",
+          "notes": "aged low leaf litter and humus opening, embedded fragments, soft moss edge",
+          "sha256": "2da34995fbe467342c6c1d93221ce295ad3ebecc69d829df228c093a34497e79",
+          "runtime_canvas_width_range": [
+            119,
+            193
+          ]
+        },
+        {
+          "file": "woodland_earth_broken.png",
+          "size_px": [
+            384,
+            256
+          ],
+          "anchor_px": [
+            192,
+            128
+          ],
+          "alpha_bounds": [
+            18,
+            18,
+            366,
+            238
+          ],
+          "opaque_fraction": 0.251,
+          "transparent_fraction": 0.561,
+          "texture_scale": 0.35632,
+          "visible_world_size": [
+            124,
+            78.39
+          ],
+          "suggested_visible_width_range_world_px": [
+            78,
+            155
+          ],
+          "alpha_sha256": "5dd019a3d54798dc95f188315d76a1d32a93428f87f3c3196079567729f2b9c9",
+          "notes": "irregular warm brown exposed earth under woodland, tapering moss border",
+          "sha256": "a337f6a5585de4d25dc2729cdb02d8eb2df43ba1e1da8f9ae40a7c56914b4614",
+          "runtime_canvas_width_range": [
+            86,
+            171
+          ]
+        },
+        {
+          "file": "woodland_moss_patch.png",
+          "size_px": [
+            384,
+            256
+          ],
+          "anchor_px": [
+            192,
+            128
+          ],
+          "alpha_bounds": [
+            18,
+            29,
+            366,
+            227
+          ],
+          "opaque_fraction": 0.217,
+          "transparent_fraction": 0.582,
+          "texture_scale": 0.39655,
+          "visible_world_size": [
+            138,
+            78.52
+          ],
+          "suggested_visible_width_range_world_px": [
+            96,
+            160
+          ],
+          "alpha_sha256": "9d35bee1137ea8af5fb26712159252ddc94e04cf03aea5c4b930a31e00c62183",
+          "notes": "low dark mottled moss, irregular soft edge and transparent gaps",
+          "sha256": "7b437578df1d847f09c42bef56c0e2cd1a8ead18c8201e49187c3c42bc8c7ebc",
+          "runtime_canvas_width_range": [
+            106,
+            177
+          ]
+        }
+      ],
+      "placement": "Decals are ground-only transparent RGBA below gameplay objects. Stable global seed/candidate position and biome weights, no chunk resets; selection/opacity should fade with forest membership and avoid water/blocked surface/reserved camp area. Group moss/litter irregularly near woodland patches instead of evenly placing stamps; rotate -20..20deg, flip occasionally, opacity .8..1, widths 78–175 world px. Keep coverage around 18–35%, existing slow macro tint; lighting/contact shadows are separate runtime layers, never baked into floor. Avoid visually collectible leaf items; litter is flattened and embedded. Preserve procedural cross-biome continuity and current game logic.",
+      "preview": "True 1.5x illustrative game scale with existing resource/deco sprites and placeholder distribution, not actual Godot frame. Requires live current camera and biome transition check.",
+      "edge_treatment": "After preview QA, attenuated bright generated moss fringes: color adapts 48% toward base at irregular edge, alpha tapers over 15 native px. Keeps interior authored painting and naturally blends instead of sticker-like halo.",
+      "source_reference": "Owner-approved Ember Wayfarer vertical-slice concept, D04 original generated art; source atlas SHA256 retained in manifest.",
+      "source_status": "Representative woodland; meadow pending user acceptance; not integrated."
+    }
+  }
+}

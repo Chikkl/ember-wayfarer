@@ -8,6 +8,7 @@ const DOMAIN := 402
 const CELL := 128
 const MIN_SIDE := 64
 const MAX_SIDE := 160
+const MAX_ART_SIDE := 200
 const PROBABILITY := 0.45
 const MAX_VARIANTS := 8
 
@@ -101,13 +102,34 @@ static func candidate(layout: WorldLayout, cell: Vector2i, variants: Dictionary)
 	var count := mini(dimensions.size(), MAX_VARIANTS)
 	if count == 0:
 		return {}
-	var side := (
-		MIN_SIDE + 2 * floori(field.unit(DOMAIN, cell, 4) * ((MAX_SIDE - MIN_SIDE) / 2.0 + 1.0))
-	)
 	var variant := floori(field.unit(DOMAIN, cell, 5) * count)
-	var native: Vector2i = dimensions[variant]
+	var profile = dimensions[variant]
+	var native: Vector2i
+	var widths := Vector2(MIN_SIDE, MAX_SIDE)
+	var opacity := Vector2(0.55, 0.85)
+	var art := profile is Dictionary
+	if art:
+		native = profile.get("size", Vector2i.ZERO)
+		widths = profile.get("width", widths)
+		opacity = profile.get("opacity", opacity)
+		if (
+			profile.get("avoid_reserved", false)
+			and (center.distance_to(layout.camp) < 112.0 or layout.reserved(center))
+		):
+			return {}
+	else:
+		native = profile
 	if native.x <= 0 or native.y <= 0:
 		return {}
+	var lower := clampf(widths.x, 1.0, MAX_ART_SIDE)
+	var upper := clampf(widths.y, lower, MAX_ART_SIDE)
+	var side := (
+		roundi(lerpf(lower, upper, field.unit(DOMAIN, cell, 4)))
+		if art
+		else (
+			MIN_SIDE + 2 * floori(field.unit(DOMAIN, cell, 4) * ((MAX_SIDE - MIN_SIDE) / 2.0 + 1.0))
+		)
+	)
 	# Scale the longest native axis to side; the other follows its native
 	# aspect ratio. The fixed halo remains sufficient even for elongated art.
 	var size := Vector2(native) * (float(side) / maxi(native.x, native.y))
@@ -117,7 +139,7 @@ static func candidate(layout: WorldLayout, cell: Vector2i, variants: Dictionary)
 		"kind": kind,
 		"kind_index": kind_index,
 		"variant": variant,
-		"opacity": lerpf(0.55, 0.85, field.unit(DOMAIN, cell, 6)),
+		"opacity": clampf(lerpf(opacity.x, opacity.y, field.unit(DOMAIN, cell, 6)), 0.0, 1.0),
 		"full_rect": rect
 	}
 
@@ -133,7 +155,7 @@ static func entries_for_chunk(
 	var chunk_rect := Rect2(
 		Vector2(chunk) * WorldLayout.CHUNK_PX, Vector2.ONE * WorldLayout.CHUNK_PX
 	)
-	var halo := chunk_rect.grow(MAX_SIDE / 2.0)
+	var halo := chunk_rect.grow(MAX_ART_SIDE / 2.0)
 	var first := Vector2i((halo.position / CELL).floor())
 	var last := Vector2i((halo.end / CELL).ceil())
 	for y in range(first.y, last.y):
