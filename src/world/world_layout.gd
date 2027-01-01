@@ -6,6 +6,7 @@ extends RefCounted
 
 const VERSION := WorldField.VERSION
 const LEGACY_VERSION := 1
+const V2_VERSION := WorldField.V2_VERSION
 const LEGACY_SEED := 7
 const HALF := 40.0 * Units.TILE_PX
 const CELL := 64
@@ -38,7 +39,7 @@ var _accepted_cache: Dictionary = {}
 
 func _init(world_seed: int, world_version := VERSION, populate := true) -> void:
 	seed = world_seed
-	version = LEGACY_VERSION if world_version == LEGACY_VERSION else VERSION
+	version = world_version if world_version in [LEGACY_VERSION, V2_VERSION, VERSION] else VERSION
 	if version == LEGACY_VERSION:
 		_legacy = LegacyWorldLayout.new(seed)
 		camp = _legacy.camp
@@ -46,7 +47,7 @@ func _init(world_seed: int, world_version := VERSION, populate := true) -> void:
 		regions = _legacy.regions
 		nodes = _legacy.nodes
 		return
-	field = WorldField.new(seed)
+	field = WorldField.new(seed, version)
 	river = field.unit(WorldField.RIVER, Vector2i.ZERO) < 0.33
 	_choose_camp()
 	_make_anchors()

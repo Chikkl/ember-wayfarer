@@ -7,13 +7,16 @@ const SIZE := 192
 
 func _ready() -> void:
 	var seed := 29
+	var version := WorldField.VERSION
 	var output := "user://world-field-preview.png"
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--seed=") and arg.trim_prefix("--seed=").is_valid_int():
 			seed = arg.trim_prefix("--seed=").to_int()
+		elif arg == "--world-version=2":
+			version = WorldField.V2_VERSION
 		elif arg.begins_with("--output="):
 			output = arg.trim_prefix("--output=")
-	var field := WorldField.new(seed)
+	var field := WorldField.new(seed, version)
 	var image := Image.create_empty(SIZE * 4, SIZE, false, Image.FORMAT_RGB8)
 	for y in SIZE:
 		for x in SIZE:
@@ -39,8 +42,8 @@ func _ready() -> void:
 	else:
 		print(
 			(
-				"world v2 seed %d: height / moisture / temperature / rendered biome → %s"
-				% [seed, ProjectSettings.globalize_path(output)]
+				"world v%d seed %d: height / moisture / temperature / rendered biome → %s"
+				% [version, seed, ProjectSettings.globalize_path(output)]
 			)
 		)
 	get_tree().quit(0 if error == OK else 1)

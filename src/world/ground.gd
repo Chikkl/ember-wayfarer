@@ -89,18 +89,15 @@ static func field_color(sample: Dictionary) -> Color:
 	if not sample.has("weights") or not sample.has("ridge"):
 		return Color.TRANSPARENT
 	var weights: Vector4 = sample.weights
-	if (
-		not weights.is_finite()
-		or weights.length_squared() <= 0.0
-		or not is_finite(float(sample.ridge))
-	):
+	var surface := float(sample.get("surface", sample.ridge))
+	if not weights.is_finite() or weights.length_squared() <= 0.0 or not is_finite(surface):
 		return Color.TRANSPARENT
 	var color := Color(0, 0, 0, 0)
 	for i in 4:
 		var palette: Array = PALETTE[WorldField.KINDS[i]]
 		var base: Color = palette[0]
-		var shade: Color = palette[1] if sample.ridge >= 0.5 else palette[2]
-		base = base.lerp(shade, absf(float(sample.ridge) - 0.5) * 0.35)
+		var shade: Color = palette[1] if surface >= 0.5 else palette[2]
+		base = base.lerp(shade, absf(surface - 0.5) * 0.35)
 		color += base * weights[i]
 	color.a = 1.0
 	return color

@@ -57,6 +57,10 @@ func _choose_version(args: PackedStringArray, take: String) -> int:
 		return int(CaptureTakes.ALL.get(take, {}).get("world_version", WorldLayout.LEGACY_VERSION))
 	if "--world-version=1" in args:
 		return WorldLayout.LEGACY_VERSION
+	if "--world-version=2" in args:
+		return WorldLayout.V2_VERSION
+	if "--world-version=3" in args:
+		return WorldLayout.VERSION
 	return world_version
 
 

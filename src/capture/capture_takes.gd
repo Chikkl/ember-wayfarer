@@ -29,6 +29,28 @@ const ALL := {
 			{"do": "wait", "time": 2.0},
 		],
 	},
+	# Same exact camp-relative walk and seed, macro-scale profile.
+	"worldgen-biome-scale":
+	{
+		"world_version": 3,
+		"world_seed": 29,
+		"steps":
+		[
+			{"do": "wait", "time": 2.0},
+			{"do": "walk_to", "at": [-6, -5]},
+			{"do": "wait", "time": 1.5},
+			{"do": "walk_to", "at": [-10, 0]},
+			{"do": "walk_to", "at": [-6, 8]},
+			{"do": "wait", "time": 1.5},
+			{"do": "walk_to", "at": [0, 10]},
+			{"do": "walk_to", "at": [5, 6]},
+			{"do": "wait", "time": 1.5},
+			{"do": "walk_to", "at": [4, -7]},
+			{"do": "wait", "time": 1.5},
+			{"do": "walk_to", "at": [1, 1]},
+			{"do": "wait", "time": 2.0},
+		],
+	},
 	"world-variety":
 	{
 		"steps":

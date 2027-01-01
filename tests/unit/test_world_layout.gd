@@ -1,6 +1,7 @@
 extends GutTest
 
 const MAIN := preload("res://src/main.tscn")
+const METRIC := preload("res://src/world/debug/biome_scale_metrics.gd")
 
 
 func test_versioned_hash_vectors_and_signed_coordinates() -> void:
@@ -227,6 +228,54 @@ func test_cli_seed_is_signed_and_version_is_not_implied_by_seed() -> void:
 		scene._choose_version(PackedStringArray(["--world-version=1"]), ""),
 		WorldLayout.LEGACY_VERSION
 	)
+	assert_eq(
+		scene._choose_version(PackedStringArray(["--world-version=2"]), ""), WorldLayout.V2_VERSION
+	)
+
+
+func test_v3_macro_profile_preserves_v2_seed_identity_but_enlarges_fields() -> void:
+	var before := WorldLayout.new(29, WorldLayout.V2_VERSION)
+	var after := WorldLayout.new(29, WorldLayout.VERSION)
+	assert_eq(before.version, 2)
+	assert_eq(after.version, 3)
+	assert_eq(before.camp, Vector2(-64, 160))
+	assert_eq(before.camp, after.camp)
+	assert_eq(before.river, after.river)
+	assert_ne(before.nodes, after.nodes)
+	for point in [Vector2(-992, 576), Vector2(192, -384), Vector2(0, 0), Vector2(544, 736)]:
+		var macro := after.field.sample(point)
+		var previous := before.field.sample(point / WorldField.MACRO_SCALE)
+		assert_false(previous.has("surface"))
+		assert_true(macro.has("surface"))
+		assert_lt(absf(macro.height - previous.height), 0.001)
+		assert_lt(absf(macro.moisture - previous.moisture), 0.001)
+		assert_lt(absf(macro.temperature - previous.temperature), 0.001)
+		assert_eq(
+			macro.weights, WorldField.classify(macro.height, macro.moisture, macro.temperature)
+		)
+		assert_eq(macro.biome, previous.biome)
+
+
+func test_macro_profile_reduces_transitions_across_twelve_seeds() -> void:
+	var before := METRIC.aggregate(METRIC.SEEDS, WorldField.V2_VERSION)
+	var after := METRIC.aggregate(METRIC.SEEDS, WorldField.VERSION)
+	assert_lt(float(after.transitions), float(before.transitions) * 0.55)
+	assert_gt(after.mean_run_px, before.mean_run_px * 1.9)
+	assert_gte(float(after.median_run_px), float(before.median_run_px) * 1.8)
+	assert_gt(after.largest_fraction_mean, before.largest_fraction_mean * 2.5)
+	assert_eq(after.kinds, 4)
+	for i in METRIC.SEEDS.size():
+		assert_lt(after.per_seed[i].transitions, before.per_seed[i].transitions)
+		assert_gte(after.per_seed[i].kinds, 2)
+
+
+func test_before_after_capture_pin_same_seed_and_walk_but_different_profile() -> void:
+	var before: Dictionary = CaptureTakes.ALL["worldgen-coordinates"]
+	var after: Dictionary = CaptureTakes.ALL["worldgen-biome-scale"]
+	assert_eq(before.world_seed, after.world_seed)
+	assert_eq(before.steps, after.steps)
+	assert_eq(before.world_version, WorldLayout.V2_VERSION)
+	assert_eq(after.world_version, WorldLayout.VERSION)
 
 
 func test_actual_main_respects_seed_spawn_and_optional_creek_recipe() -> void:
