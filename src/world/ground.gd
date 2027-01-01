@@ -4,6 +4,12 @@ extends Node2D
 
 const SIZE_TILES := 120
 const TERRAIN_STEP := 16
+const DETAIL_PERIOD := 384.0
+const TERRAIN_DETAIL := preload("res://src/world/terrain_detail.gdshader")
+const MEADOW_DETAIL := preload("res://assets/environment/terrain/meadow_organic_paint.png")
+const WOODLAND_DETAIL := preload("res://assets/environment/terrain/woodland_organic_paint.png")
+const MEADOW_MEAN := Vector3(141.726, 157.826, 96.612) / 255.0
+const WOODLAND_MEAN := Vector3(104.132, 125.100, 77.053) / 255.0
 const BASE := Color("82965a")
 const PALETTE := {
 	"meadow": [Color("8c9d60"), Color("a0ab72"), Color("6f854e")],
@@ -34,6 +40,7 @@ class TerrainChunk:
 	extends Node2D
 
 	var texture: ImageTexture
+	var weights: ImageTexture
 
 	func _draw() -> void:
 		# Texel centers are global lattice samples, including both shared edges.
@@ -143,15 +150,28 @@ func materialize_chunk(chunk: Vector2i) -> void:
 		return
 	var count := ceili(float(WorldLayout.CHUNK_PX) / TERRAIN_STEP) + 1
 	var image := Image.create_empty(count, count, false, Image.FORMAT_RGB8)
+	var weights := Image.create_empty(count, count, false, Image.FORMAT_RGB8)
 	var start := Vector2(chunk) * WorldLayout.CHUNK_PX
 	for y in count:
 		for x in count:
 			var point := start + Vector2(x, y) * TERRAIN_STEP
-			var color := field_color(layout.field.sample(point))
+			var sample := layout.field.sample(point)
+			var color := field_color(sample)
 			var clearing := 1.0 - smoothstep(56.0, 100.0, point.distance_to(layout.camp))
 			image.set_pixel(x, y, color.lerp(Color("a6a16c"), clearing * 0.18))
+			weights.set_pixel(x, y, detail_weights(sample))
 	var layer := TerrainChunk.new()
 	layer.texture = ImageTexture.create_from_image(image)
+	layer.weights = ImageTexture.create_from_image(weights)
+	var detail_material := ShaderMaterial.new()
+	detail_material.shader = TERRAIN_DETAIL
+	detail_material.set_shader_parameter("biome_weights", layer.weights)
+	detail_material.set_shader_parameter("meadow_detail", MEADOW_DETAIL)
+	detail_material.set_shader_parameter("woodland_detail", WOODLAND_DETAIL)
+	detail_material.set_shader_parameter("meadow_mean", MEADOW_MEAN)
+	detail_material.set_shader_parameter("woodland_mean", WOODLAND_MEAN)
+	detail_material.set_shader_parameter("period_px", DETAIL_PERIOD)
+	layer.material = detail_material
 	layer.position = start
 	layer.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	_terrain_chunks[chunk] = layer
@@ -192,6 +212,13 @@ func _bake_terrain() -> void:
 			image.set_pixel(x, y, field_color(sample))
 	_terrain = ImageTexture.create_from_image(image)
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+
+
+## Pack the actual macro weights, preserving their independent contributions.
+## The two unused biome weights remain in the base color.
+static func detail_weights(sample: Dictionary) -> Color:
+	var weights: Vector4 = sample.get("weights", Vector4.ZERO)
+	return Color(weights.x, weights.y, 0.0, 1.0)
 
 
 static func field_color(sample: Dictionary) -> Color:

@@ -44,6 +44,8 @@ func _ready() -> void:
 		_player.recipe_tree.excluded_recipes.append(FirstTrail.BRIDGE)
 	$Ground.setup(layout)
 	if world_version == WorldLayout.VERSION:
+		# Cover the final viewport transform after other idle callbacks.
+		process_priority = 10
 		_add_world_border()
 		_refresh_nearby_chunks()
 		_ensure_visible_chunks()
@@ -107,6 +109,7 @@ func _spawn_node(node_id: String, point: Vector2) -> void:
 	node.node_id = node_id
 	node.position = point
 	if world_version == WorldLayout.VERSION:
+		node.world_art = true
 		node.world_bounds = Rect2(-Vector2.ONE * layout.half, Vector2.ONE * layout.half * 2.0)
 	_world.add_child(node)
 
@@ -145,6 +148,10 @@ func _refresh_nearby_chunks() -> void:
 		or absi(center.y - _current_chunk.y) > 1
 	):
 		_begin_camera_snap(camera)
+	# A zoom/resize can alter the visible canvas transform without moving
+	# the player to a different chunk. Force its current value before coverage.
+	if radius != _current_radius:
+		camera.force_update_scroll()
 	_current_chunk = center
 	_current_radius = radius
 	_pending_chunks.clear()
@@ -167,6 +174,10 @@ func _begin_camera_snap(camera: Camera2D) -> void:
 	_restore_camera_smoothing = _restore_camera_smoothing or camera.position_smoothing_enabled
 	camera.position_smoothing_enabled = false
 	_camera_snap_frames = 2
+	# Camera smoothing and the engine's transform interpolation are different.
+	# Discontinuous movement must not interpolate the old player transform.
+	_player.reset_physics_interpolation()
+	camera.reset_physics_interpolation()
 	_align_camera(camera)
 
 
@@ -188,6 +199,7 @@ func _finish_camera_snap() -> void:
 		# No jump remains when returning to the ordinary smoothed camera.
 		camera.position_smoothing_enabled = _restore_camera_smoothing
 		camera.reset_smoothing()
+		camera.force_update_scroll()
 		_restore_camera_smoothing = false
 
 

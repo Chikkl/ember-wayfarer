@@ -307,3 +307,46 @@ func test_rapid_discontinuous_camera_moves_and_zoom_cover_the_actual_view() -> v
 		await get_tree().create_timer(0.0).timeout
 		assert_eq(scene.missing_visible_chunks(), 0, "post-process wider camera")
 	assert_true(camera.position_smoothing_enabled, "Ordinary walking smoothing restored")
+
+
+func test_detail_weight_textures_match_across_signed_chunk_seams() -> void:
+	var ground := GROUND.new()
+	add_child_autofree(ground)
+	var layout := WorldLayout.new(29, WorldLayout.VERSION, false)
+	ground.setup(layout)
+	var chunks := [Vector2i(-1, -1), Vector2i(0, -1), Vector2i(-1, 0)]
+	for chunk: Vector2i in chunks:
+		ground.materialize_chunk(chunk)
+	var left = ground._terrain_chunks[chunks[0]]
+	var right = ground._terrain_chunks[chunks[1]]
+	var lower = ground._terrain_chunks[chunks[2]]
+	var a: Image = left.weights.get_image()
+	var b: Image = right.weights.get_image()
+	var c: Image = lower.weights.get_image()
+	for i in 33:
+		assert_eq(a.get_pixel(32, i), b.get_pixel(0, i))
+		assert_eq(a.get_pixel(i, 32), c.get_pixel(i, 0))
+		var sample := layout.field.sample(left.position + Vector2(32, i) * 16)
+		var packed := a.get_pixel(32, i)
+		assert_almost_eq(packed.r, sample.weights.x, 1.0 / 255.0)
+		assert_almost_eq(packed.g, sample.weights.y, 1.0 / 255.0)
+	# Materials share the global detail textures; only the weight lattice differs.
+	var edge := Vector2(0, -256)
+	assert_eq(left.position + Vector2(512, 256), edge)
+	assert_eq(right.position + Vector2(0, 256), edge)
+	for layer in [left, right, lower]:
+		var shader_material := layer.material as ShaderMaterial
+		assert_eq(shader_material.shader, GROUND.TERRAIN_DETAIL)
+		assert_eq(shader_material.get_shader_parameter("biome_weights"), layer.weights)
+		assert_eq(shader_material.get_shader_parameter("meadow_detail"), GROUND.MEADOW_DETAIL)
+		assert_eq(shader_material.get_shader_parameter("woodland_detail"), GROUND.WOODLAND_DETAIL)
+		assert_eq(shader_material.get_shader_parameter("period_px"), GROUND.DETAIL_PERIOD)
+
+
+func test_detail_weights_are_actual_meadow_and_woodland_membership() -> void:
+	assert_eq(GROUND.detail_weights({"weights": Vector4(1, 0, 0, 0)}), Color.RED)
+	assert_eq(GROUND.detail_weights({"weights": Vector4(0, 1, 0, 0)}), Color(0, 1, 0))
+	assert_eq(GROUND.detail_weights({"weights": Vector4(0, 0, 0.6, 0.4)}), Color.BLACK)
+	assert_eq(
+		GROUND.detail_weights({"weights": Vector4(0.35, 0.45, 0.1, 0.1)}), Color(0.35, 0.45, 0.0)
+	)
