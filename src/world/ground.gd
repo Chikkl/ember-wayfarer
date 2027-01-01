@@ -3,6 +3,7 @@ extends Node2D
 ## biomes; a private visual RNG adds accents without consuming gameplay draws.
 
 const SIZE_TILES := 120
+const TERRAIN_STEP := 16
 const BASE := Color("82965a")
 const PALETTE := {
 	"meadow": [Color("8c9d60"), Color("a0ab72"), Color("6f854e")],
@@ -27,10 +28,18 @@ const DECOR := {
 }
 
 var layout: WorldLayout
+var _terrain: ImageTexture
+var _decoration: Array[Dictionary] = []
 
 
 func setup(world_layout: WorldLayout) -> void:
 	layout = world_layout
+	_terrain = null
+	_decoration.clear()
+	if layout.field != null:
+		_bake_terrain()
+		for chunk in WorldLayout.finite_chunks():
+			_decoration.append_array(layout.decor_chunk(chunk))
 	queue_redraw()
 
 
@@ -38,6 +47,9 @@ func _draw() -> void:
 	var half := SIZE_TILES * Units.TILE_PX / 2.0
 	draw_rect(Rect2(-half, -half, half * 2.0, half * 2.0), BASE)
 	if layout == null:
+		return
+	if layout.field != null:
+		_draw_coordinate_world(half)
 		return
 	var rng := RandomNumberGenerator.new()
 	rng.seed = layout.seed ^ 0xAEA184
@@ -53,6 +65,62 @@ func _draw() -> void:
 		var point := Vector2(rng.randf_range(-half, half), rng.randf_range(-half, half))
 		if point.distance_to(layout.camp) > 85 and not layout.reserved(point):
 			_accent(point, layout.biome_at(point), rng)
+
+
+## Sample a coarse global lattice once. Linear filtering interpolates the soft
+## biome palette; no per-frame terrain sampling or per-cell hard tile edges.
+func _bake_terrain() -> void:
+	var half := SIZE_TILES * Units.TILE_PX / 2.0
+	var count := ceili(half * 2.0 / TERRAIN_STEP) + 1
+	var image := Image.create_empty(count, count, false, Image.FORMAT_RGB8)
+	for y in count:
+		for x in count:
+			var point := Vector2(-half + x * TERRAIN_STEP, -half + y * TERRAIN_STEP)
+			var sample := layout.field.sample(point)
+			if sample.is_empty():
+				push_error("Unable to sample playable terrain at %s" % point)
+				return
+			image.set_pixel(x, y, field_color(sample))
+	_terrain = ImageTexture.create_from_image(image)
+	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+
+
+static func field_color(sample: Dictionary) -> Color:
+	if not sample.has("weights") or not sample.has("ridge"):
+		return Color.TRANSPARENT
+	var weights: Vector4 = sample.weights
+	if (
+		not weights.is_finite()
+		or weights.length_squared() <= 0.0
+		or not is_finite(float(sample.ridge))
+	):
+		return Color.TRANSPARENT
+	var color := Color(0, 0, 0, 0)
+	for i in 4:
+		var palette: Array = PALETTE[WorldField.KINDS[i]]
+		var base: Color = palette[0]
+		var shade: Color = palette[1] if sample.ridge >= 0.5 else palette[2]
+		base = base.lerp(shade, absf(float(sample.ridge) - 0.5) * 0.35)
+		color += base * weights[i]
+	color.a = 1.0
+	return color
+
+
+func _draw_coordinate_world(half: float) -> void:
+	if _terrain == null:
+		return
+	# Texel centers coincide with the global sample lattice, not chunk origins.
+	var edge := half + TERRAIN_STEP / 2.0
+	draw_texture_rect(_terrain, Rect2(-edge, -edge, edge * 2, edge * 2), false)
+	# Soft, purely visual clearing preserves the same buildable starter space.
+	draw_circle(layout.camp, 96.0, Color(0.65, 0.62, 0.36, 0.12))
+	draw_circle(layout.camp, 72.0, Color(0.65, 0.62, 0.36, 0.15))
+	for entry in _decoration:
+		var rng := RandomNumberGenerator.new()
+		rng.seed = entry.seed
+		_accent(entry.point, entry.kind, rng)
+		if float(entry.variant) < 0.62:
+			_draw_decor(entry.point, entry.kind, rng)
 
 
 func _paint_region(region: Dictionary, rng: RandomNumberGenerator) -> void:

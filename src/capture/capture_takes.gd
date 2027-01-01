@@ -6,6 +6,29 @@ extends RefCounted
 ## Guide: docs/captures.md, "Режим съёмки".
 
 const ALL := {
+	# Explicit v2 seed. To compare v1, overlay this take in the old checkout;
+	# the same camp-relative walk works without any new input action.
+	"worldgen-coordinates":
+	{
+		"world_version": 2,
+		"world_seed": 29,
+		"steps":
+		[
+			{"do": "wait", "time": 2.0},
+			{"do": "walk_to", "at": [-6, -5]},
+			{"do": "wait", "time": 1.5},
+			{"do": "walk_to", "at": [-10, 0]},
+			{"do": "walk_to", "at": [-6, 8]},
+			{"do": "wait", "time": 1.5},
+			{"do": "walk_to", "at": [0, 10]},
+			{"do": "walk_to", "at": [5, 6]},
+			{"do": "wait", "time": 1.5},
+			{"do": "walk_to", "at": [4, -7]},
+			{"do": "wait", "time": 1.5},
+			{"do": "walk_to", "at": [1, 1]},
+			{"do": "wait", "time": 2.0},
+		],
+	},
 	"world-variety":
 	{
 		"steps":
