@@ -32,6 +32,9 @@ const HINT_COLOR := Color("ffb37a")
 ## One hint for any missing tool: tools change as crafting grows, the hint stays.
 const NEED_TOOL_HINT := "нужен инструмент"
 const BUNDLE_COLOR := Color("9b7a4c")
+## Geometry of the visible placeholder, shared by rendering and occlusion.
+const HEAD_RADIUS := 7.0
+const BUNDLE_RECT := Rect2(-9, -33, 18, 10)
 const HIT_FLASH_TIME := 0.12
 const XP_COLOR := Color("6fb7e8")
 const LEVEL_COLOR := Color("ffd25e")
@@ -488,26 +491,45 @@ func _facing_vector() -> Vector2:
 	return Vector2.DOWN
 
 
+func has_visible_bundle() -> bool:
+	return (
+		not is_resting
+		and not stamina.is_exhausted()
+		and inventory.carried_weight() > inventory.carry_limit()
+	)
+
+
+func visual_body() -> Rect2:
+	if is_resting:
+		return Rect2(-9, -14, 18, 12)
+	if stamina.is_exhausted():
+		return Rect2(-8, -22, 16, 18)
+	if has_visible_bundle():
+		return Rect2(-8, -23, 16, 19)
+	return Rect2(-8, -26, 16, 22)
+
+
+func visual_head() -> Vector2:
+	if is_resting:
+		return Vector2(0, -20)
+	if stamina.is_exhausted():
+		return Vector2(3 if facing != Facing.LEFT else -3, -26)
+	if has_visible_bundle():
+		return Vector2(0, -28)
+	return Vector2(0, -32)
+
+
 func _draw() -> void:
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2(1.0, 0.4))
 	draw_circle(Vector2.ZERO, 10.0, SHADOW_COLOR)
 	draw_set_transform(Vector2.ZERO)
 
 	var body_color := BODY_COLOR.lightened(0.5) if _hit_flash > 0.0 else BODY_COLOR
-	var head := Vector2(0, -32)
-	if is_resting:
-		draw_rect(Rect2(-9, -14, 18, 12), body_color)
-		head = Vector2(0, -20)
-	elif stamina.is_exhausted():
-		draw_rect(Rect2(-8, -22, 16, 18), body_color)
-		head = Vector2(3 if facing != Facing.LEFT else -3, -26)
-	elif inventory.carried_weight() > inventory.carry_limit():
-		draw_rect(Rect2(-9, -33, 18, 10), BUNDLE_COLOR)
-		draw_rect(Rect2(-8, -23, 16, 19), body_color)
-		head = Vector2(0, -28)
-	else:
-		draw_rect(Rect2(-8, -26, 16, 22), body_color)
-	draw_circle(head, 7.0, SKIN_COLOR)
+	var head := visual_head()
+	if has_visible_bundle():
+		draw_rect(BUNDLE_RECT, BUNDLE_COLOR)
+	draw_rect(visual_body(), body_color)
+	draw_circle(head, HEAD_RADIUS, SKIN_COLOR)
 	_draw_eyes(head)
 	if _target != null and _tool.id not in NodeHarvest.NO_TOOL:
 		_draw_tool()

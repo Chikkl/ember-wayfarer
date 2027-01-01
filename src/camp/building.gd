@@ -43,7 +43,11 @@ var teardown := 0.0:
 
 var _recipe: Dictionary
 var _items: Dictionary
-var _player: Node2D
+var _player: Player
+var _base_px := 0.0
+var _roof_alpha := 1.0
+var _roof := PackedVector2Array()
+var _facade := PackedVector2Array()
 var _interact_radius_px: float
 
 
@@ -62,8 +66,14 @@ func _ready() -> void:
 	var size: Dictionary = GameData.table("buildings")[item_id]
 	size_px = Vector2(int(size.width), int(size.height)) * Units.TILE_PX
 	_interact_radius_px = float(GameData.params("gathering").interact_radius) * Units.TILE_PX
-	_player = get_tree().get_first_node_in_group(Player.GROUP)
-	_add_base(float(size.base) * Units.TILE_PX)
+	_player = get_tree().get_first_node_in_group(Player.GROUP) as Player
+	_base_px = float(size.base) * Units.TILE_PX
+	_add_base(_base_px)
+	var rect := Rect2(Vector2(-size_px.x / 2.0, -size_px.y), size_px)
+	var cover := _cover_polygon(rect)
+	_roof = Occlusion.at_height(cover, -_base_px, true)
+	_facade = Occlusion.at_height(cover, -_base_px, false)
+	set_physics_process(false)
 
 
 ## Only the base stops the player: a strip [param base_px] high at the bottom of
@@ -153,6 +163,7 @@ func progress() -> float:
 ## Turns the blueprint into the finished building; a comfort item joins the camp count.
 func complete() -> void:
 	is_blueprint = false
+	set_physics_process(not _roof.is_empty())
 	if item_id == BASKET:
 		var params := GameData.params("gathering").duplicate()
 		params.inventory_slots = params.basket_slots
@@ -193,6 +204,72 @@ func _weight(amounts: Dictionary) -> float:
 func _process(_delta: float) -> void:
 	if is_blueprint:
 		queue_redraw()
+
+
+func roof_alpha() -> float:
+	return _roof_alpha
+
+
+func _physics_process(delta: float) -> void:
+	if is_blueprint or _roof.is_empty():
+		return
+	if not is_instance_valid(_player):
+		_player = get_tree().get_first_node_in_group(Player.GROUP) as Player
+	var covered := false
+	if Occlusion.draws_over(self, _player):
+		var roof := PackedVector2Array()
+		for point in _roof:
+			roof.append(to_global(point))
+		covered = Occlusion.covers_polygon(_player, roof)
+	var next := Occlusion.next_alpha(_roof_alpha, covered, delta)
+	if next != _roof_alpha:
+		_roof_alpha = next
+		queue_redraw()
+
+
+func _cover_polygon(rect: Rect2) -> PackedVector2Array:
+	match item_id:
+		"lean_to":
+			return PackedVector2Array(
+				[
+					Vector2(rect.position.x, rect.end.y - 4),
+					Vector2(rect.position.x + 6, rect.position.y - 10),
+					Vector2(rect.end.x, rect.position.y + 6),
+					Vector2(rect.end.x - 4, rect.end.y - 4),
+				]
+			)
+		"hut":
+			return PackedVector2Array(
+				[
+					Vector2(rect.position.x, rect.end.y),
+					Vector2(0, rect.position.y - 26),
+					Vector2(rect.end.x, rect.end.y),
+				]
+			)
+	return PackedVector2Array()
+
+
+## Keep the original silhouette and outline. Only the upper face and its existing
+## edges fade; the solid base strip and door remain unchanged.
+func _draw_cover(rect: Rect2, alpha: float, fill: Color, outline_width: float) -> void:
+	var polygon := _cover_polygon(rect)
+	if is_blueprint or _roof_alpha == 1.0:
+		draw_colored_polygon(polygon, Color(fill, alpha))
+		draw_polyline(polygon, Color(WOOD_COLOR, alpha), outline_width)
+		return
+	draw_colored_polygon(_roof, Color(fill, _roof_alpha))
+	draw_colored_polygon(_facade, Color(fill, alpha))
+	for i in polygon.size() - 1:
+		var a := polygon[i]
+		var b := polygon[i + 1]
+		var a_upper := a.y <= -_base_px
+		var b_upper := b.y <= -_base_px
+		if a_upper == b_upper:
+			draw_line(a, b, Color(WOOD_COLOR, _roof_alpha if a_upper else alpha), outline_width)
+		else:
+			var split := a.lerp(b, (-_base_px - a.y) / (b.y - a.y))
+			draw_line(a, split, Color(WOOD_COLOR, _roof_alpha if a_upper else alpha), outline_width)
+			draw_line(split, b, Color(WOOD_COLOR, _roof_alpha if b_upper else alpha), outline_width)
 
 
 func _draw() -> void:
@@ -259,25 +336,8 @@ func _draw_shape(rect: Rect2, alpha: float) -> void:
 			var pillow := Rect2(bed.position + Vector2(3, 3), Vector2(10, bed.size.y - 6))
 			draw_rect(pillow, Color(LEAF_COLOR.lightened(0.25), alpha))
 		"lean_to":
-			var roof := PackedVector2Array(
-				[
-					Vector2(rect.position.x, rect.end.y - 4),
-					Vector2(rect.position.x + 6, rect.position.y - 10),
-					Vector2(rect.end.x, rect.position.y + 6),
-					Vector2(rect.end.x - 4, rect.end.y - 4),
-				]
-			)
-			draw_colored_polygon(roof, Color(LEAF_COLOR.darkened(0.1), alpha))
-			draw_polyline(roof, Color(WOOD_COLOR, alpha), 2.0)
+			_draw_cover(rect, alpha, LEAF_COLOR.darkened(0.1), 2.0)
 		"hut":
-			var walls := PackedVector2Array(
-				[
-					Vector2(rect.position.x, rect.end.y),
-					Vector2(0, rect.position.y - 26),
-					Vector2(rect.end.x, rect.end.y),
-				]
-			)
-			draw_colored_polygon(walls, Color(LEAF_COLOR.darkened(0.05), alpha))
-			draw_polyline(walls, Color(WOOD_COLOR, alpha), 2.5)
+			_draw_cover(rect, alpha, LEAF_COLOR.darkened(0.05), 2.5)
 			var door := Rect2(Vector2(-9, rect.end.y - 26), Vector2(18, 26))
 			draw_rect(door, Color(0.12, 0.09, 0.06, alpha))
