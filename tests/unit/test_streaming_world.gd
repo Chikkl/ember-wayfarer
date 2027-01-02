@@ -12,6 +12,7 @@ func _new_main(seed: int, size := Vector2i(1280, 720)) -> Node2D:
 	add_child_autofree(viewport)
 	var scene := MAIN.instantiate()
 	scene.world_seed = seed
+	scene.world_version = WorldLayout.V5_VERSION
 	viewport.add_child(scene)
 	return scene
 
@@ -83,7 +84,7 @@ func _clear_north_corridor(layout: WorldLayout, y: float) -> float:
 
 
 func test_v5_uses_same_fields_at_interior_and_no_finite_enumeration() -> void:
-	var layout := WorldLayout.new(SEED)
+	var layout := WorldLayout.new(SEED, WorldLayout.V5_VERSION)
 	assert_eq(layout.version, 5)
 	assert_eq(layout.half, WorldField.MAX_COORD_PX)
 	assert_eq(layout.nodes, [])
@@ -99,8 +100,8 @@ func test_v5_uses_same_fields_at_interior_and_no_finite_enumeration() -> void:
 
 
 func test_stream_chunks_beyond_old_edge_independent_order_and_numeric_bounds() -> void:
-	var a := WorldLayout.new(SEED, WorldLayout.VERSION, false)
-	var b := WorldLayout.new(SEED, WorldLayout.VERSION, false)
+	var a := WorldLayout.new(SEED, WorldLayout.V5_VERSION, false)
+	var b := WorldLayout.new(SEED, WorldLayout.V5_VERSION, false)
 	var chunks := [
 		Vector2i(23, 0),
 		Vector2i(24, 0),

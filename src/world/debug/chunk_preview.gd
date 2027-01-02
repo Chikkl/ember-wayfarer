@@ -47,6 +47,7 @@ func _ready() -> void:
 			WorldLayout.V2_VERSION,
 			WorldLayout.V3_VERSION,
 			WorldLayout.V4_VERSION,
+			WorldLayout.V5_VERSION,
 			WorldLayout.VERSION
 		]
 	):

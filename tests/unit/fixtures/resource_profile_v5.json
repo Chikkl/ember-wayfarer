@@ -1,0 +1,83 @@
+{
+  "rows": {
+    "forest": {
+      "chunks": 139,
+      "core_chunks": 133,
+      "core_counts": [
+        547,
+        367,
+        496,
+        166
+      ],
+      "counts": [
+        572,
+        384,
+        513,
+        178
+      ]
+    },
+    "heath": {
+      "chunks": 93,
+      "core_chunks": 87,
+      "core_counts": [
+        190,
+        253,
+        289,
+        197
+      ],
+      "counts": [
+        196,
+        266,
+        311,
+        212
+      ]
+    },
+    "meadow": {
+      "chunks": 66,
+      "core_chunks": 62,
+      "core_counts": [
+        165,
+        181,
+        201,
+        128
+      ],
+      "counts": [
+        173,
+        191,
+        212,
+        137
+      ]
+    },
+    "stone": {
+      "chunks": 134,
+      "core_chunks": 128,
+      "core_counts": [
+        151,
+        180,
+        264,
+        313
+      ],
+      "counts": [
+        165,
+        192,
+        276,
+        325
+      ]
+    }
+  },
+  "snapshots": {
+    "1024": "973fa6e5f0d0507939706a4d15fa8a9d335f7be60f313d9913e8e44baa88e008",
+    "123": "253ad8d111bfaafcaba1533008c6576d592bda89a002595ebf587ce598b0f990",
+    "2027": "e5264f7c9bdd755ee1cacfda817109726aa3a54223d20f4917f9624279004869",
+    "257": "b43ea73219dd7ab5179e284e530c26a1710699b11d8efafbe566c98817498ed3",
+    "29": "1f0dafa7f7b2e205c1ed23fc87adb0fd34cb777630587b9d2715c8018a73b12c",
+    "3206458436": "ff6eedbb12cae1e17e804558cd028d49f7dd83c908839394ebed0a6a7024aa3e",
+    "4096": "37e44a2b5ea5d99d508784c04aaafc6d42e356a09a323a1fe4481d040ffb0655",
+    "512": "6eae041b5d258d70724b87ce6a788d9df25a176692ac557fb69ab382ee80bae5",
+    "65535": "8a8d527164ce3a3f2b3529b6c69d49582dc941757b4e531e9e265262ceba0593",
+    "7": "ed99b01b2021dc2fb120305fee4ca5868fc9f03b021f37b930c9e0206acfd3ad",
+    "99": "d1dbb34b42a615b0ebfd24becc0176dd05d90f42406894ee2bfc1d7335c353f2",
+    "99821": "78a392cb59b77a626e39eb77f6e4624dcd2ab2b121b27e232d7e82b59f90c966"
+  },
+  "version": 5
+}

@@ -87,7 +87,7 @@ const CONIFER_HULL := [
 ## Only at node materialization, keyed by immutable original descriptor origin.
 ## Signed quantization stays safely inside int32 throughout the field domain.
 static func choose(field: WorldField, point: Vector2) -> String:
-	if field == null or field.version != WorldField.VERSION:
+	if field == null or field.version < WorldField.V5_VERSION:
 		return FALLBACK
 	var sample := field.sample(point)
 	if sample.is_empty():

@@ -1,0 +1,115 @@
+{
+  "version": 1,
+  "status": "Original source prototype, V6 local art integration; GPU walk-over and owner approval pending.",
+  "origin": "Two independently generated original production sprites based on approved game visual mockup and D04 stone/heath ground materials; adapted second subject to P06 biome matrix. No third-party stock assets.",
+  "common_anchor_px": [
+    192,
+    224
+  ],
+  "uniform_native_to_world_scale": 0.25,
+  "assets": [
+    {
+      "file": "rocky_outcrop.png",
+      "source_file": "rocky_outcrop_source.png",
+      "source_sha256": "aaa79c86e7d741c39b614603b6d544f166949ea990f74514f271e61071c4d23b",
+      "source_dimensions": [
+        1672,
+        941
+      ],
+      "rgba_size_px": [
+        384,
+        256
+      ],
+      "anchor_px": [
+        192,
+        224
+      ],
+      "uniform_native_to_world_scale": 0.25,
+      "alpha_bounds": [
+        40,
+        92,
+        344,
+        224
+      ],
+      "visible_world_bounds": [
+        -38.0,
+        -33.0,
+        38.0,
+        0.0
+      ],
+      "visible_world_size_px": [
+        76.0,
+        33.0
+      ],
+      "biome_key": "stone",
+      "visual_only": true,
+      "collider": false,
+      "interaction": false,
+      "notes": "Large, broad integrated mossy bedrock. Rare scenery, visually distinct from ground_stone; never a loot cue.",
+      "transparent_fraction": 0.743,
+      "sha256": "71fced6daa25414695c833a0542201081e8c3dfa66d9a2fe92490fbe4019146d",
+      "alpha_sha256": "0bd25820412e7931634f2e421230df57d48e4cca1081f0b0e35d6adcfab7c19b",
+      "contact_shadow": {
+        "elliptical_radius_world_px": [
+          25,
+          7
+        ],
+        "opacity": 0.17,
+        "notes": "Optional separate subdued runtime ellipse only; no shadows baked."
+      }
+    },
+    {
+      "file": "heath_bloom_island.png",
+      "source_file": "heath_bloom_island_source.png",
+      "source_sha256": "ad5d932c272117776263743493fe933aa7df96842f5f877a018c332a769f40cb",
+      "source_dimensions": [
+        1774,
+        887
+      ],
+      "rgba_size_px": [
+        384,
+        256
+      ],
+      "anchor_px": [
+        192,
+        224
+      ],
+      "uniform_native_to_world_scale": 0.25,
+      "alpha_bounds": [
+        48,
+        139,
+        336,
+        224
+      ],
+      "visible_world_bounds": [
+        -36.0,
+        -21.25,
+        36.0,
+        0.0
+      ],
+      "visible_world_size_px": [
+        72.0,
+        21.25
+      ],
+      "biome_key": "heath",
+      "visual_only": true,
+      "collider": false,
+      "interaction": false,
+      "notes": "Low continuous wild heather flower island, muted mauve/ochre. Distinct from harvestable bush and meadow flower; decorative only.",
+      "transparent_fraction": 0.872,
+      "sha256": "4c3bfa980671601feb7e30c3be947a99db705cb99b72aa1f4432cd61cf4064d9",
+      "alpha_sha256": "b4f882912777420792387466edfe97d17992db08d2633a6d53faa581b176fd42",
+      "contact_shadow": {
+        "elliptical_radius_world_px": [
+          20,
+          5
+        ],
+        "opacity": 0.11,
+        "notes": "Optional separate subdued runtime ellipse only; no shadows baked."
+      }
+    }
+  ],
+  "alpha_cleanup": "Source pixels with alpha <=12 and tiny disconnected regions (<16 native px) cleared to RGBA zero; remaining feathered alpha preserved. Resized using Lanczos; output alpha <=4 cleared. Verified border alpha=0, zero hidden RGB, no high-alpha saturated fringe.",
+  "placement": "Pure scenery only. Deterministic global candidate positions using sealed preexisting visual hash stream, never alter resource/loot RNG or density. Stone outcrop in stone region; bloom island in heath; sparse rare accents, not mandated quest destinations. Reserve existing paths, reachability, camp and resource buffers; do not obscure pickups or force movement or reward. Fade or suppress at biome boundaries as existing decor approach. No new interaction, inventory item, harvest, collider or map marker implied. Use measured world bounds and y-sort or decor layer as appropriate; test walking past before inclusion. If noncolliding outcrop feels physically misleading, adjust placement in unused space or defer until design explicitly supports obstacles; do not add collision without approval.",
+  "preview": "Illustrative game-scale side-by-side on actual D04 ground test images with existing hero, bush/stone and N02 trees. Not Godot footage. Requires real near-path/start/biome tests."
+}
