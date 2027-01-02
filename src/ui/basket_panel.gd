@@ -21,4 +21,25 @@ func _slots_top() -> float:
 
 
 func _draw_header(font: Font) -> void:
-	_draw_text(font, Vector2(0, TITLE_HEIGHT_PX - 5), "Корзина · Shift+ЛКМ — переложить")
+	if polished:
+		draw_string_outline(
+			font,
+			Vector2(0, TITLE_HEIGHT_PX - 4),
+			"Корзина",
+			HORIZONTAL_ALIGNMENT_LEFT,
+			-1,
+			14,
+			3,
+			Color.BLACK
+		)
+		draw_string(
+			font,
+			Vector2(0, TITLE_HEIGHT_PX - 4),
+			"Корзина",
+			HORIZONTAL_ALIGNMENT_LEFT,
+			-1,
+			14,
+			CREAM
+		)
+	else:
+		_draw_text(font, Vector2(0, TITLE_HEIGHT_PX - 5), "Корзина · Shift+ЛКМ — переложить")

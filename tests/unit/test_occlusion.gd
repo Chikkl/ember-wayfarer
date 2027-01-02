@@ -110,19 +110,3 @@ func test_hut_upper_polygon_excludes_empty_corner_and_base() -> void:
 	hero.position = Vector2(0, 0)
 	hut._physics_process(1.0)
 	assert_eq(hut.roof_alpha(), 1.0)
-
-
-func test_v4_world_art_preserves_crown_fade_and_tree_state() -> void:
-	var tree := _tree(Vector2.ZERO)
-	tree.world_art = true
-	hero.position = Vector2(0, -20)
-	tree._physics_process(1.0)
-	assert_eq(tree.crown_alpha(), Occlusion.FADED_ALPHA)
-	hero.position = Vector2(0, 20)
-	tree._physics_process(1.0)
-	assert_eq(tree.crown_alpha(), 1.0)
-	for i in 6:
-		tree.hit()
-	assert_eq(tree.node_id, "stump")
-	assert_eq(tree.crown_alpha(), 1.0)
-	assert_false(tree.is_physics_processing())

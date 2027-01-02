@@ -1,0 +1,139 @@
+{
+  "version": 1,
+  "origin": "Original generated game art; based on approved Ember Wayfarer 2.5D concept, no third-party stock.",
+  "reference_game_commit": "6355670",
+  "reference": "data/buildings.csv, data/recipes.csv, data/comfort_items.csv, src/camp/building.gd, src/camp/campfire.gd and tscn",
+  "texture_size": [
+    128,
+    128
+  ],
+  "placement": "Draw each RGBA canvas with its anchor at the indicated world offset. rect = Rect2(offset - Vector2(anchor) * Vector2(scale_xy), Vector2(128,128) * Vector2(scale_xy)). For buildings, global position remains bottom center of footprint; keep all existing blueprint alpha, UI/progress, Y-sort, interactions, and collisions. Slight nonuniform scale intentionally matches current footprint geometry. Keep texture filter linear.",
+  "campfire": "Existing campfire has no fuel/off state and remains always lit. Base sprite is a fixed layer; flame PNG is separate for mild time-driven flicker around its base anchor (e.g. modulate height by existing sine). Keep existing game-time glow; no extra unlit state/mechanic. Campfire collider radius 12 and comfort radius unchanged.",
+  "assets": [
+    {
+      "file": "campfire_base.png",
+      "node_id": "campfire",
+      "state": "fixed lit base; flames separate",
+      "anchor_px": [
+        64,
+        64
+      ],
+      "world_offset_px": [
+        0,
+        0
+      ],
+      "alpha_bounds": [
+        8,
+        28,
+        120,
+        100
+      ],
+      "sprite_scale_xy": [
+        0.27679,
+        0.23611
+      ],
+      "visible_world_size_px": [
+        31,
+        17
+      ],
+      "footprint_width_height_base_px": null,
+      "sha256": "da08b6d086ad11d4b4c26849995ac0b4d34dc4a3618821ad72b93154b9114a88"
+    },
+    {
+      "file": "campfire_flame.png",
+      "node_id": "campfire",
+      "state": "always-lit flame layer, animate separately",
+      "anchor_px": [
+        64,
+        112
+      ],
+      "world_offset_px": [
+        0,
+        -4
+      ],
+      "alpha_bounds": [
+        27,
+        16,
+        102,
+        112
+      ],
+      "sprite_scale_xy": [
+        0.22667,
+        0.22917
+      ],
+      "visible_world_size_px": [
+        17,
+        22
+      ],
+      "footprint_width_height_base_px": null,
+      "sha256": "99e7353148a39e929d399155414fafabd5e67015743ed00b6b98f1fe5ed3701c"
+    },
+    {
+      "file": "log_seat.png",
+      "node_id": "log_seat",
+      "state": "complete or blueprint tint",
+      "anchor_px": [
+        64,
+        112
+      ],
+      "world_offset_px": [
+        0,
+        -5
+      ],
+      "alpha_bounds": [
+        8,
+        61,
+        120,
+        112
+      ],
+      "sprite_scale_xy": [
+        0.25,
+        0.2549
+      ],
+      "visible_world_size_px": [
+        28,
+        13
+      ],
+      "footprint_width_height_base_px": [
+        32,
+        32,
+        0
+      ],
+      "sha256": "cb00f697455fa3ecbd6fc0d3b4a65e138a8baf810a6e221503576f96b40783f8"
+    },
+    {
+      "file": "bedroll.png",
+      "node_id": "bedroll",
+      "state": "complete or blueprint tint",
+      "anchor_px": [
+        64,
+        112
+      ],
+      "world_offset_px": [
+        0,
+        -3
+      ],
+      "alpha_bounds": [
+        8,
+        73,
+        120,
+        112
+      ],
+      "sprite_scale_xy": [
+        0.51786,
+        0.66667
+      ],
+      "visible_world_size_px": [
+        58,
+        26
+      ],
+      "footprint_width_height_base_px": [
+        64,
+        32,
+        32
+      ],
+      "sha256": "df801d28a9c8d46b5431cc4b1230782ad268b7611423060a13eb6d81173b81f7"
+    }
+  ],
+  "status": "V5 representative camp art prototype; graphical and live acceptance pending."
+}

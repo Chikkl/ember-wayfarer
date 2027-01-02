@@ -4,12 +4,8 @@ extends Node2D
 
 const SIZE_TILES := 120
 const TERRAIN_STEP := 16
-const DETAIL_PERIOD := 384.0
-const TERRAIN_DETAIL := preload("res://src/world/terrain_detail.gdshader")
-const MEADOW_DETAIL := preload("res://assets/environment/terrain/meadow_organic_paint.png")
-const WOODLAND_DETAIL := preload("res://assets/environment/terrain/woodland_organic_paint.png")
-const MEADOW_MEAN := Vector3(141.726, 157.826, 96.612) / 255.0
-const WOODLAND_MEAN := Vector3(104.132, 125.100, 77.053) / 255.0
+const PATCH_SHADER := preload("res://src/world/organic_patch.gdshader")
+const D04_SHADER := preload("res://src/world/d04_ground.gdshader")
 const BASE := Color("82965a")
 const PALETTE := {
 	"meadow": [Color("8c9d60"), Color("a0ab72"), Color("6f854e")],
@@ -56,6 +52,32 @@ class TerrainChunk:
 		)
 
 
+## Each patch layer only draws pixels owned by its chunk, including fragments
+## of independently selected organic patches anchored in a neighboring cell.
+class PatchChunk:
+	extends Node2D
+
+	var entries: Array[Dictionary]
+	var textures: Dictionary
+	var weights: ImageTexture
+
+	func _draw() -> void:
+		for entry in entries:
+			var texture: Texture2D = textures[entry.kind][entry.variant]
+			var source: Rect2 = entry.uv
+			source.position *= texture.get_size()
+			source.size *= texture.get_size()
+			var rect: Rect2 = entry.rect
+			rect.position -= position
+			draw_texture_rect_region(
+				texture, rect, source, _style(entry.kind_index, entry.opacity), false, false
+			)
+
+	## One-hot channel flags are immune to RGB color-space conversion.
+	static func _style(kind: int, opacity: float) -> Color:
+		return Color(float(kind == 0), float(kind == 1), float(kind == 2), opacity)
+
+
 ## Decals have their own CanvasItems, above every terrain texture but below
 ## the world. Their sprites can extend across chunk boundaries without clipping.
 class DecorChunk:
@@ -77,33 +99,60 @@ class DecorChunk:
 				ground._draw_decor(point, entry.kind, rng, self)
 
 
+## Only the ordinary Main scene enables the D04 prototype in V5. Bare Ground
+## remains the original renderer and may be configured with synthetic test art.
+@export var use_d04_materials := false
+@export var organic_patch_textures: Dictionary = {}
 var layout: WorldLayout
+var _d04_active := false
 var _terrain: ImageTexture
 var _decoration: Array[Dictionary] = []
 var _terrain_chunks: Dictionary = {}
 var _terrain_root: Node2D
+var _patch_root: Node2D
+var _patch_chunks: Dictionary = {}
+var _patch_textures: Dictionary = {}
+var _patch_variants: Dictionary = {}
 var _decor_root: Node2D
 var _decor_order: Array[Vector2i] = []
 
 
 func setup(world_layout: WorldLayout) -> void:
 	layout = world_layout
+	_d04_active = use_d04_materials and layout.version == OrganicPatches.WORLD_VERSION
 	_terrain = null
 	_decoration.clear()
-	for root in [_terrain_root, _decor_root]:
+	for root in [_terrain_root, _patch_root, _decor_root]:
 		if is_instance_valid(root):
 			remove_child(root)
 			root.queue_free()
 	_terrain_root = null
+	_patch_root = null
+	_patch_chunks.clear()
+	_patch_textures.clear()
+	_patch_variants.clear()
 	_decor_root = null
 	_terrain_chunks.clear()
 	_decor_order.clear()
-	if layout.version == WorldLayout.VERSION:
+	if layout.version >= WorldLayout.V4_VERSION:
 		# Equal z-index keeps both under FirstTrail/World. Scene tree order
 		# guarantees that every opaque terrain texture is drawn before any decal.
 		_terrain_root = Node2D.new()
 		_terrain_root.name = "TerrainChunks"
 		add_child(_terrain_root)
+		if layout.version == OrganicPatches.WORLD_VERSION:
+			var production := _d04_active and organic_patch_textures.is_empty()
+			var config := D04GroundMaterial.PATCHES if production else organic_patch_textures
+			_patch_textures = OrganicPatches.valid_textures(config)
+			_patch_variants = (
+				D04GroundMaterial.patch_profiles(_patch_textures)
+				if production
+				else OrganicPatches.variant_sizes(_patch_textures)
+			)
+			if not _patch_variants.is_empty():
+				_patch_root = Node2D.new()
+				_patch_root.name = "PatchChunks"
+				add_child(_patch_root)
 		_decor_root = Node2D.new()
 		_decor_root.name = "DecorChunks"
 		add_child(_decor_root)
@@ -115,16 +164,19 @@ func setup(world_layout: WorldLayout) -> void:
 
 
 func _draw() -> void:
+	# V5 uses only actual generated terrain, not a giant fallback rectangle.
+	if layout != null and layout.version == WorldLayout.VERSION:
+		return
 	var half := (
 		layout.half
-		if layout != null and layout.version == WorldLayout.VERSION
+		if layout != null and layout.version >= WorldLayout.V4_VERSION
 		else SIZE_TILES * Units.TILE_PX / 2.0
 	)
 	draw_rect(Rect2(-half, -half, half * 2.0, half * 2.0), BASE)
 	if layout == null:
 		return
 	if layout.field != null:
-		if layout.version != WorldLayout.VERSION:
+		if layout.version < WorldLayout.V4_VERSION:
 			_draw_coordinate_world(half)
 		return
 	var rng := RandomNumberGenerator.new()
@@ -150,32 +202,35 @@ func materialize_chunk(chunk: Vector2i) -> void:
 		return
 	var count := ceili(float(WorldLayout.CHUNK_PX) / TERRAIN_STEP) + 1
 	var image := Image.create_empty(count, count, false, Image.FORMAT_RGB8)
-	var weights := Image.create_empty(count, count, false, Image.FORMAT_RGB8)
+	var weights: Image
+	if _d04_active or is_instance_valid(_patch_root):
+		weights = Image.create_empty(count, count, false, Image.FORMAT_RGBA8)
 	var start := Vector2(chunk) * WorldLayout.CHUNK_PX
 	for y in count:
 		for x in count:
 			var point := start + Vector2(x, y) * TERRAIN_STEP
 			var sample := layout.field.sample(point)
-			var color := field_color(sample)
+			var color := d04_field_color(sample) if _d04_active else field_color(sample)
 			var clearing := 1.0 - smoothstep(56.0, 100.0, point.distance_to(layout.camp))
-			image.set_pixel(x, y, color.lerp(Color("a6a16c"), clearing * 0.18))
-			weights.set_pixel(x, y, detail_weights(sample))
+			if _d04_active:
+				image.set_pixel(x, y, color.lerp(Color("ad9058"), clearing * 0.12))
+			else:
+				image.set_pixel(x, y, color.lerp(Color("a6a16c"), clearing * 0.18))
+			if weights != null:
+				weights.set_pixel(x, y, OrganicPatches.weight_color(sample))
 	var layer := TerrainChunk.new()
 	layer.texture = ImageTexture.create_from_image(image)
-	layer.weights = ImageTexture.create_from_image(weights)
-	var detail_material := ShaderMaterial.new()
-	detail_material.shader = TERRAIN_DETAIL
-	detail_material.set_shader_parameter("biome_weights", layer.weights)
-	detail_material.set_shader_parameter("meadow_detail", MEADOW_DETAIL)
-	detail_material.set_shader_parameter("woodland_detail", WOODLAND_DETAIL)
-	detail_material.set_shader_parameter("meadow_mean", MEADOW_MEAN)
-	detail_material.set_shader_parameter("woodland_mean", WOODLAND_MEAN)
-	detail_material.set_shader_parameter("period_px", DETAIL_PERIOD)
-	layer.material = detail_material
 	layer.position = start
 	layer.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	_terrain_chunks[chunk] = layer
 	_terrain_root.add_child(layer)
+	if weights != null:
+		var membership := ImageTexture.create_from_image(weights)
+		if _d04_active:
+			layer.weights = membership
+			_set_d04_material(layer)
+		if is_instance_valid(_patch_root):
+			_materialize_patches(chunk, start, membership)
 	var decals := DecorChunk.new()
 	decals.chunk = chunk
 	decals.position = start
@@ -186,6 +241,66 @@ func materialize_chunk(chunk: Vector2i) -> void:
 	_decor_order.insert(index, chunk)
 	_decor_root.add_child(decals)
 	_decor_root.move_child(decals, index)
+
+
+func _set_d04_material(layer: TerrainChunk) -> void:
+	var shader_material := ShaderMaterial.new()
+	shader_material.shader = D04_SHADER
+	shader_material.set_shader_parameter("biome_weights", layer.weights)
+	shader_material.set_shader_parameter("meadow_detail", D04GroundMaterial.MEADOW_BASE)
+	shader_material.set_shader_parameter("forest_detail", D04GroundMaterial.FOREST_BASE)
+	shader_material.set_shader_parameter("stone_detail", D04GroundMaterial.STONE_BASE)
+	shader_material.set_shader_parameter("heath_detail", D04GroundMaterial.HEATH_BASE)
+	shader_material.set_shader_parameter("meadow_mean", D04GroundMaterial.MEADOW_MEAN)
+	shader_material.set_shader_parameter("forest_mean", D04GroundMaterial.FOREST_MEAN)
+	shader_material.set_shader_parameter("stone_mean", D04GroundMaterial.STONE_MEAN)
+	shader_material.set_shader_parameter("heath_mean", D04GroundMaterial.HEATH_MEAN)
+	shader_material.set_shader_parameter("forest_phase", D04GroundMaterial.FOREST_PHASE)
+	shader_material.set_shader_parameter("stone_phase", D04GroundMaterial.STONE_PHASE)
+	shader_material.set_shader_parameter("heath_phase", D04GroundMaterial.HEATH_PHASE)
+	shader_material.set_shader_parameter("period_px", D04GroundMaterial.PERIOD)
+	shader_material.set_shader_parameter("detail_strength", D04GroundMaterial.STRENGTH)
+	layer.material = shader_material
+
+
+func _materialize_patches(chunk: Vector2i, start: Vector2, weights: ImageTexture) -> void:
+	var patches := PatchChunk.new()
+	patches.position = start
+	patches.entries = OrganicPatches.entries_for_chunk(layout, chunk, _patch_variants)
+	patches.textures = _patch_textures
+	patches.weights = weights
+	patches.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	var shader_material := ShaderMaterial.new()
+	shader_material.shader = PATCH_SHADER
+	shader_material.set_shader_parameter("biome_weights", patches.weights)
+	shader_material.set_shader_parameter("chunk_origin", start)
+	shader_material.set_shader_parameter("lattice_step", float(TERRAIN_STEP))
+	shader_material.set_shader_parameter("lattice_size", float(weights.get_width()))
+	patches.material = shader_material
+	_patch_chunks[chunk] = patches
+	_patch_root.add_child(patches)
+
+
+## Retire the paired visual CanvasItems immediately from the scene tree. Texture
+## resources are released with their nodes; no permanent visited-terrain cache.
+func unmaterialize_chunk(chunk: Vector2i) -> void:
+	if not _terrain_chunks.has(chunk):
+		return
+	var terrain: Node2D = _terrain_chunks[chunk]
+	_terrain_chunks.erase(chunk)
+	_terrain_root.remove_child(terrain)
+	terrain.queue_free()
+	if _patch_chunks.has(chunk):
+		var patches: Node2D = _patch_chunks[chunk]
+		_patch_chunks.erase(chunk)
+		_patch_root.remove_child(patches)
+		patches.queue_free()
+	var index := _decor_order.bsearch_custom(chunk, _chunk_before)
+	if index < _decor_order.size() and _decor_order[index] == chunk:
+		_decor_order.remove_at(index)
+		var decals := _decor_root.get_child(index)
+		_decor_root.remove_child(decals)
+		decals.queue_free()
 
 
 static func _chunk_before(a: Vector2i, b: Vector2i) -> bool:
@@ -214,11 +329,32 @@ func _bake_terrain() -> void:
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 
 
-## Pack the actual macro weights, preserving their independent contributions.
-## The two unused biome weights remain in the base color.
-static func detail_weights(sample: Dictionary) -> Color:
-	var weights: Vector4 = sample.get("weights", Vector4.ZERO)
-	return Color(weights.x, weights.y, 0.0, 1.0)
+## V5 art only. All four bases start from their measured material means,
+## with restrained globally deterministic ridge/surface shade.
+static func d04_field_color(sample: Dictionary) -> Color:
+	if not sample.has("weights") or not sample.has("ridge"):
+		return Color.TRANSPARENT
+	var weights: Vector4 = sample.weights
+	var ridge := float(sample.ridge)
+	var surface := float(sample.get("surface", ridge))
+	if (
+		not weights.is_finite()
+		or weights.length_squared() <= 0.0
+		or not is_finite(surface)
+		or not is_finite(ridge)
+	):
+		return Color.TRANSPARENT
+	var shade := 1.0 + (ridge - 0.5) * 0.08 + (surface - 0.5) * 0.10
+	var mean := (
+		(
+			D04GroundMaterial.MEADOW_MEAN * weights.x
+			+ D04GroundMaterial.FOREST_MEAN * weights.y
+			+ D04GroundMaterial.STONE_MEAN * weights.z
+			+ D04GroundMaterial.HEATH_MEAN * weights.w
+		)
+		* shade
+	)
+	return Color(mean.x, mean.y, mean.z)
 
 
 static func field_color(sample: Dictionary) -> Color:

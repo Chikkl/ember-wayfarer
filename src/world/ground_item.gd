@@ -107,12 +107,24 @@ func _update_alpha() -> void:
 
 
 func _draw() -> void:
+	if is_instance_valid(_player) and _player.static_world_art and item_id in ["stick", "stone"]:
+		WorldPropArt.shadow(self, Vector2.ZERO, 9.0)
+		WorldPropArt.draw(self, item_id, Vector2(0, -_height))
+	else:
+		_draw_legacy_item()
+	if count > 1:
+		_draw_count()
+
+
+func _draw_legacy_item() -> void:
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2(1.0, 0.4))
 	draw_circle(Vector2.ZERO, 5.0, SHADOW_COLOR)
 	ItemIcon.draw(self, item_id, Vector2(0, -_height))
-	if count > 1:
-		var font := ThemeDB.fallback_font
-		draw_string_outline(
-			font, Vector2(4, -6), str(count), HORIZONTAL_ALIGNMENT_LEFT, -1, 9, 3, Color.BLACK
-		)
-		draw_string(font, Vector2(4, -6), str(count), HORIZONTAL_ALIGNMENT_LEFT, -1, 9)
+
+
+func _draw_count() -> void:
+	var font := ThemeDB.fallback_font
+	draw_string_outline(
+		font, Vector2(4, -6), str(count), HORIZONTAL_ALIGNMENT_LEFT, -1, 9, 3, Color.BLACK
+	)
+	draw_string(font, Vector2(4, -6), str(count), HORIZONTAL_ALIGNMENT_LEFT, -1, 9)

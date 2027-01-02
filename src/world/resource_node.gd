@@ -3,7 +3,7 @@ extends StaticBody2D
 ## A resource node in the world: a stick or a stone on the ground, a bush, a tree, a stump.
 ## Collision only at the base, so the player can stand behind a crown thanks to Y-sorting.
 ## Rules: docs/systems/gathering.md. Values: data/resource_nodes.csv.
-## V4 resource art is a visual prototype; earlier profiles retain placeholders.
+## Placeholder graphics until the art pass.
 
 const GROUP := "resource_nodes"
 ## Nodes that lie flat: the player walks over them, their loot goes straight to the player.
@@ -33,19 +33,17 @@ const STONE_COLOR := Color("8c8a86")
 const BUSH_COLOR := Color("4c8a3a")
 const BAR_BACK_COLOR := Color(0.1, 0.1, 0.1, 0.6)
 const BAR_COLOR := Color("f2d16b")
-const ART_CROWN := preload("res://assets/environment/resources/tree_crown.png")
-const ART_TRUNK := preload("res://assets/environment/resources/tree_trunk.png")
-const ART_BUSH := preload("res://assets/environment/resources/bush_full.png")
-const ART_STICK := preload("res://assets/environment/resources/ground_stick.png")
-const ART_STONE := preload("res://assets/environment/resources/ground_stone.png")
 
 ## Row id in data/resource_nodes.csv.
 @export var node_id := "tree"
 
-## Only the V4 art prototype selects these; mechanics and RNG are unchanged.
-var world_art := false
 var harvest: NodeHarvest
-## Empty in historical profiles. Respawns and loot remain reachable at v4 borders.
+## Inherited from the player, never part of generated resource state.
+var static_world_art := false
+## Assigned by Main from the immutable seeded descriptor before _ready.
+## Not a resource state; re-derived on chunk materialization and remains on regrowth.
+var tree_art_species := TreeSpeciesArt.FALLBACK
+## Empty in historical profiles. Respawns and loot remain reachable at technical borders.
 var world_bounds := Rect2()
 ## The player's current target: drawn with a ring at the base.
 var highlighted := false:
@@ -67,6 +65,8 @@ var _home := Vector2.ZERO
 var _comeback_left := 0.0
 var _comeback_id := ""
 var _respawn_radius_px: float
+## Dirty only after a real hit/restore; pristine generated nodes need no snapshot.
+var _stream_changed := false
 
 @onready var _base: CollisionShape2D = $Base
 
@@ -79,6 +79,7 @@ func _ready() -> void:
 	_crown_color = _crown_color.darkened(_rng.randf_range(0.0, 0.2))
 	_crown_radius = _rng.randf_range(17.0, 23.0)
 	_occlusion_player = get_tree().get_first_node_in_group(Player.GROUP) as Player
+	static_world_art = is_instance_valid(_occlusion_player) and _occlusion_player.static_world_art
 	_become(node_id)
 	set_process(false)
 
@@ -91,6 +92,8 @@ func is_workable() -> bool:
 ## One hit by the player with a tool of [param power]: the node shakes and drops
 ## its loot for this hit. Returns the loot as {item_id: count}.
 func hit(power := 1.0) -> Dictionary:
+	if not harvest.is_depleted() and power > 0.0:
+		_stream_changed = true
 	var loot := harvest.hit(power)
 	_bar = BAR_TIME
 	_start_shake()
@@ -105,6 +108,46 @@ func hit(power := 1.0) -> Dictionary:
 ## Seconds until the node comes back, 0 if it is not waiting.
 func comeback_left() -> float:
 	return _comeback_left
+
+
+## Streaming snapshots are sparse and preserve the original seeded zone (the
+## descriptor creates that zone before state is restored), RNG and durability.
+func stream_snapshot() -> Dictionary:
+	if not _stream_changed:
+		return {}
+	return {
+		"id": node_id,
+		"point": global_position,
+		"hits_left": harvest.hits_left,
+		"visible": visible,
+		"comeback_id": _comeback_id,
+		"comeback_left": _comeback_left,
+		"rng_state": _rng.state,
+		"bar": _bar,
+		"shake": _shake
+	}
+
+
+## Elapsed game time (not wall clock) advances the respawn while unloaded. An
+## expired flat-node respawn tries its seeded zone on revisit, preserving current
+## buildings/player clearance; blocked retries proceed normally while loaded.
+func restore_stream_snapshot(snapshot: Dictionary, elapsed: float) -> void:
+	if snapshot.is_empty():
+		return
+	_stream_changed = true
+	_become(snapshot.id)
+	global_position = snapshot.point
+	harvest.hits_left = float(snapshot.hits_left)
+	visible = bool(snapshot.visible)
+	_rng.state = int(snapshot.rng_state)
+	_comeback_id = str(snapshot.comeback_id)
+	_comeback_left = maxf(0.0, float(snapshot.comeback_left) - elapsed)
+	_bar = maxf(0.0, float(snapshot.bar) - elapsed)
+	_shake = maxf(0.0, float(snapshot.shake) - elapsed)
+	if float(snapshot.comeback_left) > 0.0 and _comeback_left <= 0.0:
+		_come_back()
+	set_process(_bar > 0.0 or _shake > 0.0 or _comeback_left > 0.0)
+	queue_redraw()
 
 
 ## Rules: docs/systems/gathering.md, "Восстановление". A felled tree leaves a stump
@@ -230,6 +273,10 @@ func _process(delta: float) -> void:
 
 
 func crown_center() -> Vector2:
+	if static_world_art:
+		if tree_art_species != TreeSpeciesArt.FALLBACK:
+			return tree_crown_bounds().get_center()
+		return VegetationArt.crown_center(_crown_radius)
 	return Vector2(0, -26 - _crown_radius * 0.8)
 
 
@@ -246,39 +293,62 @@ func _physics_process(delta: float) -> void:
 		return
 	if not is_instance_valid(_occlusion_player):
 		_occlusion_player = get_tree().get_first_node_in_group(Player.GROUP) as Player
-	var covered := (
-		Occlusion.draws_over(self, _occlusion_player)
-		and Occlusion.covers_circle(
-			_occlusion_player, to_global(crown_center() + _shake_offset()), _crown_radius
-		)
-	)
+	var covered := false
+	if Occlusion.draws_over(self, _occlusion_player):
+		if static_world_art:
+			covered = _art_crown_covers_hero()
+		else:
+			covered = Occlusion.covers_circle(
+				_occlusion_player, to_global(crown_center() + _shake_offset()), _crown_radius
+			)
 	var next := Occlusion.next_alpha(_crown_alpha, covered, delta)
 	if next != _crown_alpha:
 		_crown_alpha = next
 		queue_redraw()
 
 
+## Local art bounds/polygon, without shake, useful for the hit bar and cover.
+func tree_crown_bounds() -> Rect2:
+	if tree_art_species != TreeSpeciesArt.FALLBACK:
+		return TreeSpeciesArt.crown_bounds(tree_art_species, _crown_radius)
+	return VegetationArt.crown_bounds(_crown_radius)
+
+
+func tree_crown_polygon() -> PackedVector2Array:
+	if tree_art_species != TreeSpeciesArt.FALLBACK:
+		return TreeSpeciesArt.crown_polygon(tree_art_species, _crown_radius)
+	return VegetationArt.crown_polygon(_crown_radius)
+
+
+## Avoid polygon work for remote trees; grow by more than the hero's visual height.
+func _art_crown_covers_hero() -> bool:
+	var shake := _shake_offset()
+	var bounds := tree_crown_bounds()
+	bounds.position += shake
+	if not bounds.grow(50.0).has_point(to_local(_occlusion_player.global_position)):
+		return false
+	var polygon := tree_crown_polygon()
+	for i in polygon.size():
+		polygon[i] = to_global(polygon[i] + shake)
+	return Occlusion.covers_polygon(_occlusion_player, polygon)
+
+
 func _draw() -> void:
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2(1.0, 0.4))
 	if node_id not in FLAT_NODES:
-		if world_art:
-			draw_circle(Vector2.ZERO, 10.0, Color(0, 0, 0, 0.16))
-		else:
-			draw_circle(Vector2.ZERO, 14.0, SHADOW_COLOR)
+		draw_circle(Vector2.ZERO, 14.0, SHADOW_COLOR)
 	if highlighted:
 		draw_arc(Vector2.ZERO, 16.0, 0.0, TAU, 32, HIGHLIGHT_COLOR, 2.0, true)
 	var offset := _shake_offset()
+	if static_world_art and node_id in FLAT_NODES:
+		var id := "stick" if node_id == "ground_stick" else "stone"
+		WorldPropArt.shadow(self, offset, 9.0)
+		WorldPropArt.draw(self, id, offset)
+		return
 	draw_set_transform(offset)
-	if world_art and _draw_world_art():
-		pass
-	else:
-		_draw_placeholder(offset)
-	draw_set_transform(Vector2.ZERO)
-	if _bar > 0.0 and BAR_HEIGHT_PX.has(node_id):
-		_draw_bar(BAR_HEIGHT_PX[node_id])
-
-
-func _draw_placeholder(offset: Vector2) -> void:
+	if static_world_art and node_id in ["tree", "bush", "stump"]:
+		_draw_vegetation_art()
+		return
 	match node_id:
 		"ground_stick":
 			draw_line(Vector2(-7, -1), Vector2(7, 1), STICK_COLOR, 2.5)
@@ -302,43 +372,28 @@ func _draw_placeholder(offset: Vector2) -> void:
 			draw_rect(Rect2(-6, -8, 12, 8), TRUNK_COLOR)
 			draw_set_transform(offset + Vector2(0, -8), 0.0, Vector2(1.0, 0.4))
 			draw_circle(Vector2.ZERO, 6.0, STUMP_TOP_COLOR)
+	draw_set_transform(Vector2.ZERO)
+	if _bar > 0.0 and BAR_HEIGHT_PX.has(node_id):
+		_draw_bar(BAR_HEIGHT_PX[node_id])
 
 
-## Anchor uses the actual alpha contact point from the artist manifest.
-func _paint_sprite(
-	texture: Texture2D, at: Vector2, anchor: Vector2, scale: float, alpha := 1.0
-) -> void:
-	var rect := Rect2(at - anchor * scale, Vector2.ONE * 128.0 * scale)
-	draw_texture_rect(texture, rect, false, Color(1, 1, 1, alpha))
-
-
-## Keep existing hit bars, target ring, shaking, RNG and crown fade; only the art changes.
-func _draw_world_art() -> bool:
-	match node_id:
-		"ground_stick":
-			_paint_sprite(ART_STICK, Vector2.ZERO, Vector2(64, 64), 0.20192)
-		"ground_stone":
-			_paint_sprite(ART_STONE, Vector2(0, -2), Vector2(64, 64), 0.15385)
-		"tree":
-			_paint_sprite(ART_TRUNK, Vector2.ZERO, Vector2(64, 112), 0.40426)
-			_paint_sprite(
-				ART_CROWN,
-				crown_center(),
-				Vector2(64, 64),
-				_crown_radius * 2.0 / 104.0,
-				_crown_alpha
-			)
-		"bush":
-			if harvest.is_depleted():
-				return false
-			# The same foliage shrinks at each hit, leaving the original bare twigs.
-			var fullness := float(harvest.hits_left) / harvest.hits
-			_paint_sprite(
-				ART_BUSH, Vector2.ZERO, Vector2(64, 112), 0.30769 * lerpf(0.55, 1.0, fullness)
-			)
-		_:
-			return false
-	return true
+func _draw_vegetation_art() -> void:
+	if node_id == "tree":
+		if tree_art_species == TreeSpeciesArt.FALLBACK:
+			VegetationArt.draw(self, "tree_trunk", _crown_radius)
+			VegetationArt.draw(self, "tree_crown", _crown_radius, _crown_alpha)
+		else:
+			TreeSpeciesArt.draw(self, tree_art_species, _crown_radius, _crown_alpha)
+	elif node_id == "bush":
+		VegetationArt.draw(self, VegetationArt.bush_id(harvest.hits_left, harvest.hits))
+	else:
+		VegetationArt.draw(self, "stump")
+	draw_set_transform(Vector2.ZERO)
+	if _bar > 0.0:
+		var height: float = BAR_HEIGHT_PX[node_id]
+		if node_id == "tree":
+			height = -tree_crown_bounds().position.y + 8.0
+		_draw_bar(height)
 
 
 ## A full bush is three round leafy blobs; they shrink with every hit, a bare bush is twigs.

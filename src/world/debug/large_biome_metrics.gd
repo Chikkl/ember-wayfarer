@@ -5,7 +5,7 @@ const METRIC := preload("res://src/world/debug/biome_scale_metrics.gd")
 
 
 func _ready() -> void:
-	for version in [WorldField.V3_VERSION, WorldField.VERSION]:
+	for version in [WorldField.V3_VERSION, WorldField.V4_VERSION]:
 		var started := Time.get_ticks_msec()
 		print(
 			(

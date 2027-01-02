@@ -6,10 +6,10 @@ const METRIC := preload("res://src/world/debug/biome_scale_metrics.gd")
 
 
 func test_large_field_extent_spacing_and_order() -> void:
-	var a := WorldLayout.new(29, WorldLayout.VERSION, false)
-	var b := WorldLayout.new(29, WorldLayout.VERSION, false)
+	var a := WorldLayout.new(29, WorldLayout.V4_VERSION, false)
+	var b := WorldLayout.new(29, WorldLayout.V4_VERSION, false)
 	assert_eq(a.half, 12288.0)
-	assert_eq(WorldLayout.finite_chunks().size(), 2304)
+	assert_eq(WorldLayout.finite_chunks(WorldLayout.V4_VERSION).size(), 2304)
 	assert_eq(a.resource_chunk(Vector2i(-25, 0)), [])
 	assert_eq(a.decor_chunk(Vector2i(24, 0)), [])
 	assert_eq(a.resource_chunk(Vector2i(8388608, 0)), [])
@@ -37,8 +37,8 @@ func test_decor_over_terrain_draw_order_is_independent_of_chunk_load_order() -> 
 	var b := GROUND.new()
 	add_child_autofree(a)
 	add_child_autofree(b)
-	a.setup(WorldLayout.new(29, WorldLayout.VERSION, false))
-	b.setup(WorldLayout.new(29, WorldLayout.VERSION, false))
+	a.setup(WorldLayout.new(29, WorldLayout.V4_VERSION, false))
+	b.setup(WorldLayout.new(29, WorldLayout.V4_VERSION, false))
 	var chunks := [Vector2i(-1, 0), Vector2i(0, 0), Vector2i(0, 1)]
 	for chunk: Vector2i in chunks:
 		a.materialize_chunk(chunk)
@@ -69,7 +69,7 @@ func test_decor_over_terrain_draw_order_is_independent_of_chunk_load_order() -> 
 
 
 func test_distant_stone_decor_triangulates_at_its_chunk_local_coordinates() -> void:
-	var layout := WorldLayout.new(99, WorldLayout.VERSION, false)
+	var layout := WorldLayout.new(99, WorldLayout.V4_VERSION, false)
 	var chunk := Vector2i(18, -16)
 	var found := false
 	for entry in layout.decor_chunk(chunk):
@@ -88,7 +88,7 @@ func test_distant_stone_decor_triangulates_at_its_chunk_local_coordinates() -> v
 
 func test_v4_coherent_biomes_and_less_clutter_without_losing_useful_density() -> void:
 	var old := METRIC.large_profile_summary(METRIC.SEEDS, WorldLayout.V3_VERSION)
-	var current := METRIC.large_profile_summary(METRIC.SEEDS, WorldLayout.VERSION)
+	var current := METRIC.large_profile_summary(METRIC.SEEDS, WorldLayout.V4_VERSION)
 	assert_gte(current.mean_run_px, 3840.0, "Mean dominant run at 128px/s reaches 30s")
 	assert_gte(current.median_run_px, 2500)
 	assert_gte(current.seeds_with_30s_route, 8)
@@ -112,6 +112,7 @@ func _new_main(seed: int, size := Vector2i(1280, 720)) -> Node2D:
 	add_child_autofree(viewport)
 	var scene := MAIN.instantiate()
 	scene.world_seed = seed
+	scene.world_version = WorldLayout.V4_VERSION
 	viewport.add_child(scene)
 	return scene
 
@@ -307,46 +308,3 @@ func test_rapid_discontinuous_camera_moves_and_zoom_cover_the_actual_view() -> v
 		await get_tree().create_timer(0.0).timeout
 		assert_eq(scene.missing_visible_chunks(), 0, "post-process wider camera")
 	assert_true(camera.position_smoothing_enabled, "Ordinary walking smoothing restored")
-
-
-func test_detail_weight_textures_match_across_signed_chunk_seams() -> void:
-	var ground := GROUND.new()
-	add_child_autofree(ground)
-	var layout := WorldLayout.new(29, WorldLayout.VERSION, false)
-	ground.setup(layout)
-	var chunks := [Vector2i(-1, -1), Vector2i(0, -1), Vector2i(-1, 0)]
-	for chunk: Vector2i in chunks:
-		ground.materialize_chunk(chunk)
-	var left = ground._terrain_chunks[chunks[0]]
-	var right = ground._terrain_chunks[chunks[1]]
-	var lower = ground._terrain_chunks[chunks[2]]
-	var a: Image = left.weights.get_image()
-	var b: Image = right.weights.get_image()
-	var c: Image = lower.weights.get_image()
-	for i in 33:
-		assert_eq(a.get_pixel(32, i), b.get_pixel(0, i))
-		assert_eq(a.get_pixel(i, 32), c.get_pixel(i, 0))
-		var sample := layout.field.sample(left.position + Vector2(32, i) * 16)
-		var packed := a.get_pixel(32, i)
-		assert_almost_eq(packed.r, sample.weights.x, 1.0 / 255.0)
-		assert_almost_eq(packed.g, sample.weights.y, 1.0 / 255.0)
-	# Materials share the global detail textures; only the weight lattice differs.
-	var edge := Vector2(0, -256)
-	assert_eq(left.position + Vector2(512, 256), edge)
-	assert_eq(right.position + Vector2(0, 256), edge)
-	for layer in [left, right, lower]:
-		var shader_material := layer.material as ShaderMaterial
-		assert_eq(shader_material.shader, GROUND.TERRAIN_DETAIL)
-		assert_eq(shader_material.get_shader_parameter("biome_weights"), layer.weights)
-		assert_eq(shader_material.get_shader_parameter("meadow_detail"), GROUND.MEADOW_DETAIL)
-		assert_eq(shader_material.get_shader_parameter("woodland_detail"), GROUND.WOODLAND_DETAIL)
-		assert_eq(shader_material.get_shader_parameter("period_px"), GROUND.DETAIL_PERIOD)
-
-
-func test_detail_weights_are_actual_meadow_and_woodland_membership() -> void:
-	assert_eq(GROUND.detail_weights({"weights": Vector4(1, 0, 0, 0)}), Color.RED)
-	assert_eq(GROUND.detail_weights({"weights": Vector4(0, 1, 0, 0)}), Color(0, 1, 0))
-	assert_eq(GROUND.detail_weights({"weights": Vector4(0, 0, 0.6, 0.4)}), Color.BLACK)
-	assert_eq(
-		GROUND.detail_weights({"weights": Vector4(0.35, 0.45, 0.1, 0.1)}), Color(0.35, 0.45, 0.0)
-	)

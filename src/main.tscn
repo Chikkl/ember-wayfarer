@@ -24,6 +24,7 @@ script = ExtResource("1_main")
 
 [node name="Ground" type="Node2D" parent="."]
 script = ExtResource("2_ground")
+use_d04_materials = true
 
 [node name="FirstTrail" type="Node2D" parent="."]
 script = ExtResource("15_trail")

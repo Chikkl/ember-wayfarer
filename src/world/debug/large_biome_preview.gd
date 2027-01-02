@@ -19,7 +19,7 @@ func _ready() -> void:
 	)
 	image.fill(Color("42423a"))
 	for row in 3:
-		var version := WorldField.V3_VERSION if row == 0 else WorldField.VERSION
+		var version := WorldField.V3_VERSION if row == 0 else WorldField.V4_VERSION
 		var half := WorldLayout.LARGE_HALF if row == 2 else WorldLayout.HALF
 		for column in SEEDS.size():
 			var field := WorldField.new(SEEDS[column], version)

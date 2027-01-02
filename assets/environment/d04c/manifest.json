@@ -1,0 +1,169 @@
+{
+  "version": 1,
+  "origin": "Original approved-art-generated world sprites with nondestructive color-only harmony pass. No external stock art.",
+  "status": "Static representative V5 art prototype; rendered frame and live playtest pending.",
+  "ground_reference": "Ember-Ground-Meadow-V2 meadow_organic_paint.png, no ground edit.",
+  "grade": "Per sprite mostly luminance-preserving chromatic adaptation toward warm moss/ochre, modest contrast compression (20–35% in dark shadows, 10–20% highlights), subtle edge-only color adaptation; alpha mask exactly preserved. No ghost transparency, no alpha blur, no change of pivot, dimensions, footprint, state, crop or texture filtering.",
+  "shadow": "Preview adds very small blurred separate contact ellipses below only tested sprite bases: foliage/root approx 8–12x3–4 world px at 15–18% opacity, pickups approx 6–9x2–3 px at 10–14%, basket 11x4 px at 16%. Existing runtime shadow should be reduced/softened rather than double-layered. No baked shadow in PNG; no large cast shadow.",
+  "assets": [
+    {
+      "file": "ground_stone.png",
+      "node_id": "ground_stone",
+      "state": "full",
+      "anchor_px": [
+        64,
+        64
+      ],
+      "world_offset_px": [
+        0,
+        -2
+      ],
+      "alpha_bounds": [
+        12,
+        24,
+        116,
+        104
+      ],
+      "sprite_scale": 0.15385,
+      "visible_world_size_px": [
+        16.0,
+        12.31
+      ],
+      "source_kit": "ember-resource-kit-v1",
+      "ambient_chroma_mix": 0.12,
+      "saturation_keep": 0.93,
+      "edge_mix_max": 0.07,
+      "ambient_rgb": [
+        151,
+        158,
+        112
+      ],
+      "alpha_sha256": "e802eec46cef31f9d3353766bc5c043a5949e52f9ac7697535060f2ade56ead6",
+      "opaque_luma_p05_p50_p95_before": [
+        76.1,
+        114.6,
+        194.4
+      ],
+      "opaque_luma_p05_p50_p95_after": [
+        88.4,
+        116.1,
+        192.6
+      ],
+      "sha256": "77dcd847bea8e221a5161a5518734fdca0693f49b4aea927fe3e8a40adf4fa25",
+      "runtime_visible_width_px": 14,
+      "runtime_anchor_px": [
+        64,
+        104
+      ]
+    },
+    {
+      "file": "ground_stick.png",
+      "node_id": "ground_stick",
+      "state": "full",
+      "anchor_px": [
+        64,
+        64
+      ],
+      "world_offset_px": [
+        0,
+        0
+      ],
+      "alpha_bounds": [
+        12,
+        36,
+        116,
+        92
+      ],
+      "sprite_scale": 0.20192,
+      "visible_world_size_px": [
+        21.0,
+        11.31
+      ],
+      "source_kit": "ember-resource-kit-v1",
+      "ambient_chroma_mix": 0.12,
+      "saturation_keep": 0.9,
+      "edge_mix_max": 0.06,
+      "ambient_rgb": [
+        150,
+        148,
+        97
+      ],
+      "alpha_sha256": "125ded1df5522a45c01293988166a3273417e8d5eea4a47732f6d46938c6cacc",
+      "opaque_luma_p05_p50_p95_before": [
+        60.9,
+        113.2,
+        164.0
+      ],
+      "opaque_luma_p05_p50_p95_after": [
+        77.5,
+        114.4,
+        163.0
+      ],
+      "sha256": "dc7aaf4ed0ad4d6ad91137dbba995e3d7a4dd65bac21a6dbea265912c82d6393",
+      "runtime_visible_width_px": 16,
+      "runtime_anchor_px": [
+        64,
+        92
+      ]
+    },
+    {
+      "file": "basket.png",
+      "node_id": "basket",
+      "state": "complete or blueprint tint",
+      "anchor_px": [
+        64,
+        112
+      ],
+      "world_offset_px": [
+        0,
+        -4
+      ],
+      "alpha_bounds": [
+        8,
+        16,
+        120,
+        112
+      ],
+      "sprite_scale_xy": [
+        0.21429,
+        0.25
+      ],
+      "visible_world_size_px": [
+        24,
+        24
+      ],
+      "footprint_width_height_base_px": [
+        32,
+        32,
+        32
+      ],
+      "source_kit": "ember-camp-kit-v1",
+      "ambient_chroma_mix": 0.2,
+      "saturation_keep": 0.88,
+      "edge_mix_max": 0.1,
+      "ambient_rgb": [
+        139,
+        145,
+        86
+      ],
+      "alpha_sha256": "d3b7a46dc4d38712c002dea5105a65ff85e20e7e47ce9bf29c43ca74e24fec9a",
+      "opaque_luma_p05_p50_p95_before": [
+        29.9,
+        68.8,
+        147.0
+      ],
+      "opaque_luma_p05_p50_p95_after": [
+        60.0,
+        80.1,
+        146.4
+      ],
+      "sha256": "202c64b17c27318bb7dd61c38812c6d9462236d7ccedffa12343673a361dee51",
+      "runtime_visible_width_px": 24,
+      "runtime_anchor_px": [
+        64,
+        112
+      ]
+    }
+  ],
+  "runtime": "Uniform scale for all three PNGs; bottom-center alpha anchor, basket offset (0,-4), node/drop bottom at ground anchor; no collision or storage changes."
+}

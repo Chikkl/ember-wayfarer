@@ -64,6 +64,8 @@ var is_resting := false
 ## Help reads keys for scrolling; suppress active world input, not passive updates.
 var help_open := false
 var facing := Facing.DOWN
+## V5 art prototype: directional sprites, never part of collision or movement.
+var static_world_art := false
 
 var _move_speed_px: float
 var _accel_time: float
@@ -87,6 +89,9 @@ var _dismantle_time: float
 var _step_done := false
 var _hit_flash := 0.0
 var _level_flash := 0.0
+## Visual-only clock; negative means idle. Reset on state/direction changes.
+var _walk_art_time := HeroArt.IDLE_TIME
+var _walk_art_facing := -1
 
 
 func _ready() -> void:
@@ -102,7 +107,7 @@ func _ready() -> void:
 	progression = Progression.new(GameData.params("progression"))
 	progression.leveled_up.connect(_on_leveled_up)
 	recipe_tree = RecipeTree.new(GameData.table("recipe_tree"))
-	crafting = Crafting.new(GameData.table("recipes"), inventory, recipe_tree)
+	crafting = Crafting.new(GameData.table("recipes"), inventory, recipe_tree, progression)
 	_dismantle_time = float(GameData.params("crafting").dismantle_time)
 	_tools = GameData.table("tools")
 	_hands_interval = float(gathering.hit_interval)
@@ -144,6 +149,7 @@ func _physics_process(delta: float) -> void:
 	else:
 		_move(input, delta)
 		_gather(delta)
+	_update_walk_art(delta, input, blocked)
 	var rest_rate := 0.0
 	var regen_mult := 1.0
 	if is_resting:
@@ -296,8 +302,12 @@ func _gather(delta: float) -> void:
 	if _work.update(delta, stamina, cost) and _target != null:
 		_hit_flash = HIT_FLASH_TIME
 		facing = facing_for(_target.global_position - global_position, facing)
+		# A felled tree changes to a stump inside hit(); remember the source.
+		var source_id := _target.node_id
 		var loot := _target.hit(_tool.power)
-		_gain_xp(Progression.loot_xp(loot, _items), _target.position + Vector2(0, -44))
+		var base := Progression.loot_xp(loot, _items)
+		var reward := progression.record_mastery("gather", source_id, base)
+		_gain_xp(reward, _target.position + Vector2(0, -44))
 
 
 ## Work needs a fitting tool in the hotbar, the strongest eligible one is taken.
@@ -504,13 +514,15 @@ func _gain_xp(amount: int, at: Vector2, note := "") -> void:
 	progression.add_xp(amount)
 
 
-## A made item flies into the inventory; the first one also gives experience.
+## A made item flies into the inventory; qualifying V5 repetitions also give XP.
 func _finish_craft(result: Dictionary) -> void:
 	if result.is_empty():
 		return
 	var item_name: String = _items[result.item_id].name
 	FloatingText.spawn(get_parent(), position + Vector2(0, -52), "+1 %s" % item_name)
-	_gain_xp(result.xp, position + Vector2(0, -68), " · впервые")
+	_gain_xp(
+		result.xp, position + Vector2(0, -68), " · впервые" if result.get("first", true) else ""
+	)
 
 
 func _on_leveled_up(level: int) -> void:
@@ -551,15 +563,27 @@ func _facing_vector() -> Vector2:
 	return Vector2.DOWN
 
 
+## Only the historical geometric hero has a drawn bundle and bundle occlusion.
+## The V5 textured hero already communicates overload through its real load HUD
+## and walking slowdown; the old brown rectangle must not cover the artwork.
 func has_visible_bundle() -> bool:
 	return (
-		not is_resting
+		not static_world_art
+		and not is_resting
 		and not stamina.is_exhausted()
 		and inventory.carried_weight() > inventory.carry_limit()
 	)
 
 
 func visual_body() -> Rect2:
+	if static_world_art:
+		if (
+			_walk_art_time >= 0.0
+			and _walk_art_facing == facing
+			and facing in [Facing.LEFT, Facing.RIGHT]
+		):
+			return HeroArt.WALK_SIDE_BODY
+		return HeroArt.BODY
 	if is_resting:
 		return Rect2(-9, -14, 18, 12)
 	if stamina.is_exhausted():
@@ -570,6 +594,8 @@ func visual_body() -> Rect2:
 
 
 func visual_head() -> Vector2:
+	if static_world_art:
+		return HeroArt.HEAD
 	if is_resting:
 		return Vector2(0, -20)
 	if stamina.is_exhausted():
@@ -579,18 +605,47 @@ func visual_head() -> Vector2:
 	return Vector2(0, -32)
 
 
+## Use actual displacement from move_and_slide, not key presses alone.
+## Animate only when current facing, requested movement and actual movement
+## agree; blocked movement, rest or a direction change resets the visual clock.
+func _update_walk_art(delta: float, input: Vector2, blocked: bool) -> void:
+	var displacement := get_position_delta()
+	var walking := (
+		static_world_art
+		and not blocked
+		and not is_resting
+		and input != Vector2.ZERO
+		and facing_for(input, facing) == facing
+		and displacement.length_squared() > 0.000001
+		and facing_for(displacement, facing) == facing
+	)
+	if not walking or _walk_art_facing != facing:
+		_walk_art_time = HeroArt.IDLE_TIME
+	_walk_art_facing = facing if walking else -1
+	_walk_art_time = HeroArt.next_walk_time(_walk_art_time, walking, delta)
+
+
+func art_texture() -> Texture2D:
+	var time := _walk_art_time if _walk_art_facing == facing else HeroArt.IDLE_TIME
+	return HeroArt.texture_for(facing, time)
+
+
 func _draw() -> void:
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2(1.0, 0.4))
 	draw_circle(Vector2.ZERO, 10.0, SHADOW_COLOR)
 	draw_set_transform(Vector2.ZERO)
 
-	var body_color := BODY_COLOR.lightened(0.5) if _hit_flash > 0.0 else BODY_COLOR
-	var head := visual_head()
-	if has_visible_bundle():
-		draw_rect(BUNDLE_RECT, BUNDLE_COLOR)
-	draw_rect(visual_body(), body_color)
-	draw_circle(head, HEAD_RADIUS, SKIN_COLOR)
-	_draw_eyes(head)
+	if static_world_art:
+		var tint := Color(1.25, 1.25, 1.25) if _hit_flash > 0.0 else Color.WHITE
+		draw_texture_rect(art_texture(), HeroArt.rect(), false, tint)
+	else:
+		var body_color := BODY_COLOR.lightened(0.5) if _hit_flash > 0.0 else BODY_COLOR
+		var head := visual_head()
+		if has_visible_bundle():
+			draw_rect(BUNDLE_RECT, BUNDLE_COLOR)
+		draw_rect(visual_body(), body_color)
+		draw_circle(head, HEAD_RADIUS, SKIN_COLOR)
+		_draw_eyes(head)
 	if _target != null and _tool.id not in NodeHarvest.NO_TOOL:
 		_draw_tool()
 	if crafting.is_busy():

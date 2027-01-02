@@ -1,0 +1,112 @@
+{
+  "asset": "ember_wayfarer_hero_idle_directions_v1",
+  "status": "prototype candidate; real Godot display test pending",
+  "source_art": {
+    "sha256": "35b33fc6fe26ed4712aa7dd7c50b55f4ef57eb63e9b48bb95723dd9f02eece4f",
+    "dimensions": [
+      1261,
+      1247
+    ],
+    "reference": "approved vertical-slice forest mockup; matching traveler costume"
+  },
+  "cell_dimensions": [
+    256,
+    256
+  ],
+  "atlas_dimensions": [
+    512,
+    512
+  ],
+  "cell_anchor_px": [
+    128,
+    224
+  ],
+  "godot_offset_to_foot_anchor_px": [
+    0,
+    -96
+  ],
+  "recommended_uniform_scale": 0.22916666666666666,
+  "maximum_visible_height_world_px": 44,
+  "direction_order": [
+    "down",
+    "up",
+    "left",
+    "right"
+  ],
+  "poses": {
+    "down": {
+      "file": "hero_idle_down.png",
+      "atlas_region": [
+        0,
+        0,
+        256,
+        256
+      ],
+      "visible_alpha16_bounds": [
+        85,
+        36,
+        160,
+        224
+      ],
+      "height_texture_px": 188,
+      "world_visible_height_px": 43.08,
+      "sha256": "7c240655e467812487e35fba50cd8a4900fdbd4a072e43c821fc59eba410baee"
+    },
+    "up": {
+      "file": "hero_idle_up.png",
+      "atlas_region": [
+        256,
+        0,
+        256,
+        256
+      ],
+      "visible_alpha16_bounds": [
+        92,
+        39,
+        162,
+        224
+      ],
+      "height_texture_px": 185,
+      "world_visible_height_px": 42.4,
+      "sha256": "355ebb6a6f2f5aaa1230432e7f34d29c1e8e59b4af93801435e6eac1cd5a7cdc"
+    },
+    "left": {
+      "file": "hero_idle_left.png",
+      "atlas_region": [
+        0,
+        256,
+        256,
+        256
+      ],
+      "visible_alpha16_bounds": [
+        102,
+        32,
+        180,
+        224
+      ],
+      "height_texture_px": 192,
+      "world_visible_height_px": 44.0,
+      "sha256": "0abb1de20cdf4e70899b6e3c4e77872316d352eb0cf65fabdf294270e209f87a"
+    },
+    "right": {
+      "file": "hero_idle_right.png",
+      "atlas_region": [
+        256,
+        256,
+        256,
+        256
+      ],
+      "visible_alpha16_bounds": [
+        77,
+        34,
+        156,
+        225
+      ],
+      "height_texture_px": 191,
+      "world_visible_height_px": 43.77,
+      "sha256": "546931e4abca9d41bb7ab46b04123c3d7b3c3e00ed88a9eaf75139eeb7c79ce3"
+    }
+  },
+  "note": "Idle-only. No baked shadow, no colliders, no animation, no mirroring required. Alpha >=16 bounding box used to select each subject with 8px original padding; original visible art alpha retained; no creative painting edits. Recommended scale applies to a cell texture with centered Sprite2D and offset=(0,-96), or an equivalent foot anchor. All four poses use identical uniform resampling factor and anchor.",
+  "atlas_sha256": "7a9e8ff4f80525872d499602f3965a154c803644578d70f4845dbb42087891dc"
+}

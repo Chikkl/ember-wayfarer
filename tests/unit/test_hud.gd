@@ -161,3 +161,77 @@ func test_f1_opening_tick_blocks_interaction_rest_and_build_click() -> void:
 	assert_signal_not_emitted(player, "basket_opened")
 	assert_null(player.open_basket)
 	assert_false(hud.build_mode.active)
+
+
+func test_polished_bar_layout_two_supported_viewports_and_modal() -> void:
+	var viewport := hud.get_viewport() as SubViewport
+	hud.set_polished_bars(true)
+	var xp: XpBar = hud.get_node("Experience")
+	var meter: StaminaMeter = hud.get_node("Stamina")
+	var button: Control = hud.get_node("HelpButton")
+	for dimensions in [Vector2i(1280, 720), Vector2i(880, 495)]:
+		viewport.size = dimensions
+		await wait_process_frames(3)
+		var screen := viewport.get_visible_rect()
+		assert_eq(xp.size, XpBar.POLISHED_SIZE)
+		assert_eq(meter.size, StaminaMeter.METER_SIZE)
+		assert_true(screen.encloses(xp.get_global_rect()))
+		assert_true(screen.encloses(meter.get_global_rect()))
+		assert_almost_eq(xp.get_global_rect().get_center().x, screen.get_center().x, 0.001)
+		assert_almost_eq(xp.get_global_rect().position.y, 12.0, 0.001)
+		assert_almost_eq(meter.get_global_rect().end.x, screen.end.x - 12.0, 0.001)
+		assert_almost_eq(meter.get_global_rect().end.y, screen.end.y - 12.0, 0.001)
+		assert_false(xp.get_global_rect().intersects(button.get_global_rect()))
+		for expanded in [false, true]:
+			hud.inventory_bar().set_expanded(expanded)
+			await wait_process_frames(1)
+			var bar_rect := hud.inventory_bar().get_global_rect()
+			var expected_height := 116.0 if expanded else 72.0
+			assert_eq(
+				bar_rect,
+				Rect2(
+					(float(dimensions.x) - 348.0) / 2.0,
+					float(dimensions.y) - 12.0 - expected_height,
+					348.0,
+					expected_height
+				)
+			)
+			assert_false(meter.get_global_rect().intersects(hud.inventory_bar().get_global_rect()))
+			assert_false(xp.get_global_rect().intersects(hud.inventory_bar().get_global_rect()))
+		assert_true(hud._hud_blocks_release(meter.get_global_rect().get_center()))
+		assert_true(hud._hud_blocks_release(xp.get_global_rect().get_center()))
+		hud.toggle_help()
+		await wait_process_frames(2)
+		assert_false(xp.visible)
+		assert_false(meter.visible)
+		assert_true(hud.get_node("Help").visible)
+		hud.toggle_help()
+		assert_true(xp.visible)
+		assert_true(meter.visible)
+	assert_ne(meter.tooltip_text, "")
+	meter.set_stack_drag_active(true)
+	assert_eq(meter.tooltip_text, "")
+	meter.set_stack_drag_active(false)
+	assert_ne(meter.tooltip_text, "")
+
+
+func test_polished_xp_continuous_fraction_and_points_tree_still_available() -> void:
+	assert_almost_eq(XpBar.fill_fraction(12, 30), 0.4, 0.001)
+	assert_almost_eq(XpBar.fill_fraction(1, 30), 1.0 / 30.0, 0.001)
+	assert_eq(XpBar.fill_fraction(30, 30), 1.0)
+	assert_eq(XpBar.fill_fraction(0, 30), 0.0)
+	assert_eq(XpBar.fill_fraction(1, 0), 0.0)
+	var font := ThemeDB.fallback_font
+	var width := font.get_string_size("12 / 30", HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x
+	var track := XpBar.polished_track(width)
+	assert_eq(track.size.x, 164.0)
+	assert_lte(track.end.x + 6.0, XpBar.POLISHED_SIZE.x - 8.0 - width)
+	hud.set_polished_bars(true)
+	hud.player.progression.add_xp(30)
+	assert_eq(hud.player.progression.points, 1)
+	Input.action_press("tree")
+	hud._physics_process(0.0)
+	Input.action_release("tree")
+	assert_true(hud.tree_screen().visible)
+	assert_true(hud.player.recipe_tree.open("stonework", hud.player.progression))
+	assert_eq(hud.player.progression.points, 0)

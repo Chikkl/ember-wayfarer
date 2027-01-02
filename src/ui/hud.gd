@@ -11,6 +11,7 @@ const BANNER_TIME := 5.0
 @export var build_mode: BuildMode
 
 var _backpack_was_open := false
+var _polished_bars := false
 
 @onready var _comfort_badge: ComfortBadge = $Comfort
 @onready var _stamina_meter: StaminaMeter = $Stamina
@@ -92,8 +93,22 @@ func _physics_process(_delta: float) -> void:
 		build_mode.stop()
 
 
+func set_polished_bars(enabled: bool) -> void:
+	_polished_bars = enabled
+	_xp_bar.set_polished(enabled)
+	_stamina_meter.polished = enabled
+	_inventory_bar.polished = enabled
+	_basket_panel.polished = enabled
+	_sync_help_modal()
+
+
 func _sync_help_modal() -> void:
 	player.help_open = _help.visible
+	if _polished_bars:
+		# The compact 880×495 modal overlaps portions of both screen corners.
+		# Hide only these bars while help is open; state/process clocks continue.
+		_xp_bar.visible = not _help.visible
+		_stamina_meter.visible = not _help.visible
 
 
 func _close_inventory_ui() -> void:
