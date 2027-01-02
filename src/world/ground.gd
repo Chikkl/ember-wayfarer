@@ -85,9 +85,14 @@ class DecorChunk:
 
 	var chunk: Vector2i
 	var entries: Array[Dictionary]
+	var landmark: Dictionary = {}
 
 	func _draw() -> void:
 		var ground = get_parent().get_parent()
+		if not landmark.is_empty():
+			var rect: Rect2 = landmark.rect
+			rect.position -= position
+			draw_texture_rect(LandmarkArt.TEXTURES[landmark.kind], rect, false)
 		for entry in entries:
 			var rng := RandomNumberGenerator.new()
 			rng.seed = entry.seed
@@ -119,7 +124,7 @@ var _decor_order: Array[Vector2i] = []
 
 func setup(world_layout: WorldLayout) -> void:
 	layout = world_layout
-	_d04_active = use_d04_materials and layout.version == OrganicPatches.WORLD_VERSION
+	_d04_active = use_d04_materials and layout.version >= OrganicPatches.WORLD_VERSION
 	_terrain = null
 	_decoration.clear()
 	for root in [_terrain_root, _patch_root, _decor_root]:
@@ -140,7 +145,7 @@ func setup(world_layout: WorldLayout) -> void:
 		_terrain_root = Node2D.new()
 		_terrain_root.name = "TerrainChunks"
 		add_child(_terrain_root)
-		if layout.version == OrganicPatches.WORLD_VERSION:
+		if layout.version >= OrganicPatches.WORLD_VERSION:
 			var production := _d04_active and organic_patch_textures.is_empty()
 			var config := D04GroundMaterial.PATCHES if production else organic_patch_textures
 			_patch_textures = OrganicPatches.valid_textures(config)
@@ -165,7 +170,7 @@ func setup(world_layout: WorldLayout) -> void:
 
 func _draw() -> void:
 	# V5 uses only actual generated terrain, not a giant fallback rectangle.
-	if layout != null and layout.version == WorldLayout.VERSION:
+	if layout != null and layout.version >= WorldLayout.V5_VERSION:
 		return
 	var half := (
 		layout.half
@@ -235,6 +240,7 @@ func materialize_chunk(chunk: Vector2i) -> void:
 	decals.chunk = chunk
 	decals.position = start
 	decals.entries = layout.decor_chunk(chunk)
+	decals.landmark = LandmarkArt.entry_for_chunk(layout, chunk, decals.entries)
 	# One binary insertion per newly materialized chunk; no per-frame sort.
 	# Stable row-major order also resolves decal overlap across neighboring edges.
 	var index := _decor_order.bsearch_custom(chunk, _chunk_before)

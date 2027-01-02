@@ -79,7 +79,7 @@ static func _kind_index(weights: Vector4, pick: float) -> int:
 
 
 static func candidate(layout: WorldLayout, cell: Vector2i, variants: Dictionary) -> Dictionary:
-	if layout.version != WORLD_VERSION or not layout._index_in_world(cell, CELL):
+	if layout.version < WORLD_VERSION or not layout._index_in_world(cell, CELL):
 		return {}
 	var field := layout.field
 	if field.unit(DOMAIN, cell, 0) >= PROBABILITY:
@@ -150,7 +150,7 @@ static func entries_for_chunk(
 	layout: WorldLayout, chunk: Vector2i, variants: Dictionary
 ) -> Array[Dictionary]:
 	var result: Array[Dictionary] = []
-	if layout.version != WORLD_VERSION or variants.is_empty() or not layout._chunk_in_world(chunk):
+	if layout.version < WORLD_VERSION or variants.is_empty() or not layout._chunk_in_world(chunk):
 		return result
 	var chunk_rect := Rect2(
 		Vector2(chunk) * WorldLayout.CHUNK_PX, Vector2.ONE * WorldLayout.CHUNK_PX

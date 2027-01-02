@@ -45,9 +45,12 @@ func _ready() -> void:
 	world_seed = _choose_seed(args, take)
 	layout = WorldLayout.new(world_seed, world_version, world_version < WorldLayout.V4_VERSION)
 	world_version = layout.version
-	_player.static_world_art = world_version == WorldLayout.VERSION
+	_player.static_world_art = world_version >= WorldLayout.V5_VERSION
 	_hud.set_polished_bars(_player.static_world_art)
-	_player.progression.mastery_enabled = world_version == WorldLayout.VERSION
+	_player.progression.mastery_enabled = world_version >= WorldLayout.V5_VERSION
+	if world_version >= WorldLayout.V6_VERSION:
+		if not _player.stamina.configure_rested(GameData.params("comfort")):
+			push_error("Invalid rested configuration; bonus disabled")
 	_campfire.static_world_art = _player.static_world_art
 	_campfire.position = layout.camp
 	_player.position = layout.camp + Vector2(36, 44)
@@ -61,7 +64,7 @@ func _ready() -> void:
 	if world_version >= WorldLayout.V4_VERSION:
 		# Cover the final viewport transform after other idle callbacks.
 		process_priority = 10
-		if world_version == WorldLayout.VERSION:
+		if world_version >= WorldLayout.V5_VERSION:
 			_set_stream_camera_limits(camera)
 		_add_world_border()
 		_refresh_nearby_chunks()
@@ -98,6 +101,7 @@ func _choose_version(args: PackedStringArray, take: String) -> int:
 		WorldLayout.V2_VERSION,
 		WorldLayout.V3_VERSION,
 		WorldLayout.V4_VERSION,
+		WorldLayout.V5_VERSION,
 		WorldLayout.VERSION
 	]:
 		if "--world-version=%d" % profile in args:
@@ -126,7 +130,7 @@ func _spawn_node(node_id: String, point: Vector2) -> ResourceNode:
 	var node: ResourceNode = NODE_SCENE.instantiate()
 	node.node_id = node_id
 	node.position = point
-	if world_version == WorldLayout.VERSION and node_id == "tree":
+	if world_version >= WorldLayout.V5_VERSION and node_id == "tree":
 		node.tree_art_species = TreeSpeciesArt.choose(layout.field, point)
 	if world_version >= WorldLayout.V4_VERSION:
 		node.world_bounds = layout.playable_bounds()
@@ -140,14 +144,14 @@ func _spawn_node(node_id: String, point: Vector2) -> ResourceNode:
 func _process(delta: float) -> void:
 	if layout == null or world_version < WorldLayout.V4_VERSION:
 		return
-	if world_version == WorldLayout.VERSION:
+	if world_version >= WorldLayout.V5_VERSION:
 		_stream_time += delta
 	_refresh_nearby_chunks()
 	_finish_camera_snap()
 	_ensure_visible_chunks()
 	if not _pending_chunks.is_empty():
 		_materialize(_pending_chunks.pop_front())
-	if world_version == WorldLayout.VERSION:
+	if world_version >= WorldLayout.V5_VERSION:
 		_retire_distant_chunks()
 		_note_numeric_limit()
 
@@ -157,7 +161,7 @@ func _refresh_nearby_chunks() -> void:
 	# Default viewport at zoom 1.5 fits the 3×3 immediate neighborhood.
 	# Larger windows/zoom-out expand that ring, with margin for camera lag.
 	var camera: Camera2D = _player.get_node("Camera")
-	if world_version == WorldLayout.VERSION:
+	if world_version >= WorldLayout.V5_VERSION:
 		_limit_stream_zoom(camera)
 	var view := get_viewport().get_visible_rect().size / camera.zoom
 	var radius := maxi(
@@ -232,7 +236,7 @@ func _materialize(chunk: Vector2i) -> void:
 	if _materialized.has(chunk) or not layout._chunk_in_world(chunk):
 		return
 	var started := Time.get_ticks_usec()
-	if world_version == WorldLayout.VERSION:
+	if world_version >= WorldLayout.V5_VERSION:
 		var active := {}
 		_materialized[chunk] = active
 		for entry in layout.resource_chunk(chunk):
@@ -298,7 +302,7 @@ func materialized_chunk_count() -> int:
 ## Diagnostics: chunks is active, loaded counts materializations including revisits.
 func materialization_stats() -> Dictionary:
 	var count := (
-		_stream_loaded_total if world_version == WorldLayout.VERSION else _materialized.size()
+		_stream_loaded_total if world_version >= WorldLayout.V5_VERSION else _materialized.size()
 	)
 	return {
 		"chunks": _materialized.size(),
@@ -361,14 +365,14 @@ func _visible_chunks() -> Array[Vector2i]:
 	var visible := get_viewport().get_visible_rect()
 	var first_point := inverse * visible.position
 	var last_point := inverse * visible.end
-	if world_version == WorldLayout.VERSION:
+	if world_version >= WorldLayout.V5_VERSION:
 		_visible_domain_error = (
 			not WorldField.supports(first_point) or not WorldField.supports(last_point)
 		)
 	var first := WorldLayout.chunk_for(first_point)
 	var last := WorldLayout.chunk_for(last_point)
 	if (
-		world_version == WorldLayout.VERSION
+		world_version >= WorldLayout.V5_VERSION
 		and (
 			last.x - first.x > 2 * MAX_STREAM_RADIUS + 2
 			or last.y - first.y > 2 * MAX_STREAM_RADIUS + 2

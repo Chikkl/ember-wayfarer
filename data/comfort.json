@@ -2,5 +2,15 @@
   "_doc": "docs/systems/comfort.md",
   "rest_fatigue_base": 1.0,
   "rest_per_comfort": 2.0,
-  "rest_regen_per_comfort": 0.5
+  "rest_regen_per_comfort": 0.5,
+  "rested": {
+    "min_comfort": 2,
+    "qualify_seconds": 3.0,
+    "max_fatigue": 1.0,
+    "min_stamina_ratio": 0.95,
+    "base_seconds": 45.0,
+    "seconds_per_comfort": 15.0,
+    "max_seconds": 180.0,
+    "work_cost_mult": 0.8
+  }
 }

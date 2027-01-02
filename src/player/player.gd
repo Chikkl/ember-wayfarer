@@ -131,9 +131,10 @@ func _physics_process(delta: float) -> void:
 	is_resting = next_resting(
 		is_resting, input, not blocked and Input.is_action_just_pressed("rest")
 	)
+	var crafting_before := crafting.is_busy()
 	if (
 		not blocked
-		and crafting.is_busy()
+		and crafting_before
 		and (input != Vector2.ZERO or Input.is_action_just_pressed("interact"))
 	):
 		crafting.cancel()
@@ -152,11 +153,14 @@ func _physics_process(delta: float) -> void:
 	_update_walk_art(delta, input, blocked)
 	var rest_rate := 0.0
 	var regen_mult := 1.0
+	var rested_comfort := 0
 	if is_resting:
 		var comfort := current_comfort()
 		rest_rate = CampComfort.rest_rate(comfort, _rest_params)
 		regen_mult = CampComfort.rest_regen_mult(comfort, _rest_params)
-	stamina.update(delta, rest_rate, regen_mult)
+		if not crafting_before and not crafting.is_busy():
+			rested_comfort = comfort
+	stamina.update(delta, rest_rate, regen_mult, rested_comfort)
 	_keep_basket_open()
 	_hit_flash = maxf(_hit_flash - delta, 0.0)
 	_level_flash = maxf(_level_flash - delta, 0.0)

@@ -10,7 +10,7 @@ static func grid(seed: int, version: int, side: int) -> PackedInt32Array:
 	var field := WorldField.new(seed, version)
 	var result := PackedInt32Array()
 	var half := WorldLayout.half_for(
-		WorldLayout.V4_VERSION if version == WorldLayout.VERSION else version
+		WorldLayout.V4_VERSION if version >= WorldLayout.V5_VERSION else version
 	)
 	var spacing := half * 2.0 / side
 	for y in side:
@@ -23,7 +23,7 @@ static func grid(seed: int, version: int, side: int) -> PackedInt32Array:
 static func measure(seed: int, version: int) -> Dictionary:
 	var step := 128 if version >= WorldLayout.V4_VERSION else STEP
 	var half := WorldLayout.half_for(
-		WorldLayout.V4_VERSION if version == WorldLayout.VERSION else version
+		WorldLayout.V4_VERSION if version >= WorldLayout.V5_VERSION else version
 	)
 	var side := floori(half * 2.0 / step)
 	var samples := grid(seed, version, side)
