@@ -85,9 +85,14 @@ class DecorChunk:
 
 	var chunk: Vector2i
 	var entries: Array[Dictionary]
+	var landmark: Dictionary = {}
 
 	func _draw() -> void:
 		var ground = get_parent().get_parent()
+		if not landmark.is_empty():
+			var rect: Rect2 = landmark.rect
+			rect.position -= position
+			draw_texture_rect(LandmarkArt.TEXTURES[landmark.kind], rect, false)
 		for entry in entries:
 			var rng := RandomNumberGenerator.new()
 			rng.seed = entry.seed
@@ -235,6 +240,7 @@ func materialize_chunk(chunk: Vector2i) -> void:
 	decals.chunk = chunk
 	decals.position = start
 	decals.entries = layout.decor_chunk(chunk)
+	decals.landmark = LandmarkArt.entry_for_chunk(layout, chunk, decals.entries)
 	# One binary insertion per newly materialized chunk; no per-frame sort.
 	# Stable row-major order also resolves decal overlap across neighboring edges.
 	var index := _decor_order.bsearch_custom(chunk, _chunk_before)
