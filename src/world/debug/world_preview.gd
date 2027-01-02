@@ -19,7 +19,9 @@ func _ready() -> void:
 		elif arg == "--world-version=4":
 			version = WorldField.V4_VERSION
 		elif arg == "--world-version=5":
-			version = WorldField.VERSION
+			version = WorldField.V5_VERSION
+		elif arg == "--world-version=6":
+			version = WorldField.V6_VERSION
 		elif arg.begins_with("--output="):
 			output = arg.trim_prefix("--output=")
 	var field := WorldField.new(seed, version)
@@ -29,7 +31,7 @@ func _ready() -> void:
 			var point := (
 				(Vector2(x, y) / (SIZE - 1) * 2.0 - Vector2.ONE)
 				* WorldLayout.half_for(
-					WorldLayout.V4_VERSION if version == WorldField.VERSION else version
+					WorldLayout.V4_VERSION if version >= WorldField.V5_VERSION else version
 				)
 			)
 			var sample := field.sample(point)

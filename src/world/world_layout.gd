@@ -10,6 +10,8 @@ const LEGACY_VERSION := 1
 const V2_VERSION := WorldField.V2_VERSION
 const V3_VERSION := WorldField.V3_VERSION
 const V4_VERSION := WorldField.V4_VERSION
+const V5_VERSION := WorldField.V5_VERSION
+const V6_VERSION := WorldField.V6_VERSION
 const LEGACY_SEED := 7
 const HALF := 40.0 * Units.TILE_PX
 const LARGE_HALF := 12288.0
@@ -33,6 +35,16 @@ const DENSITY := [
 	Vector4(0.48, 1.0, 0.80, 0.75),
 ]
 
+## V6 uses direct rates in the same kind order. Row sums equal V5.
+const REGIONAL_RATES := [
+	Vector4(0.10, 0.13, 0.345, 0.0925),
+	Vector4(0.40, 0.17, 0.23, 0.0745),
+	Vector4(0.055, 0.06, 0.10, 0.2856),
+	Vector4(0.105, 0.35, 0.17, 0.1051),
+]
+const CLUSTER_CELL := 384
+const CLUSTER_RADIUS := 128.0
+
 var version: int
 var half: float
 var seed: int
@@ -51,7 +63,10 @@ func _init(world_seed: int, world_version := VERSION, populate := true) -> void:
 	seed = world_seed
 	version = (
 		world_version
-		if world_version in [LEGACY_VERSION, V2_VERSION, V3_VERSION, V4_VERSION, VERSION]
+		if (
+			world_version
+			in [LEGACY_VERSION, V2_VERSION, V3_VERSION, V4_VERSION, V5_VERSION, VERSION]
+		)
 		else VERSION
 	)
 	half = half_for(version)
@@ -66,7 +81,7 @@ func _init(world_seed: int, world_version := VERSION, populate := true) -> void:
 	river = field.unit(WorldField.RIVER, Vector2i.ZERO) < 0.33
 	_choose_camp()
 	_make_anchors()
-	if populate and version != VERSION:
+	if populate and version < V5_VERSION:
 		for chunk in finite_chunks(version):
 			nodes.append_array(resource_chunk(chunk))
 
@@ -153,13 +168,13 @@ static func _chunk_axis(value: float) -> int:
 
 
 static func half_for(profile: int) -> float:
-	if profile == VERSION:
+	if profile >= V5_VERSION:
 		return STREAM_HALF
 	return LARGE_HALF if profile == V4_VERSION else HALF
 
 
 func playable_half() -> float:
-	return half - STREAM_GUARD_MARGIN if version == VERSION else half
+	return half - STREAM_GUARD_MARGIN if version >= V5_VERSION else half
 
 
 func playable_bounds() -> Rect2:
@@ -169,7 +184,7 @@ func playable_bounds() -> Rect2:
 
 ## Streaming callers request individual chunks, never allocate the 16M-chunk domain.
 static func finite_chunks(profile := VERSION) -> Array[Vector2i]:
-	if profile == VERSION:
+	if profile >= V5_VERSION:
 		return []
 	var extent := half_for(profile)
 	var chunks: Array[Vector2i] = []
@@ -207,7 +222,7 @@ func _in_world(point: Vector2) -> bool:
 
 func _raw(cell: Vector2i) -> Dictionary:
 	if (
-		version == VERSION
+		version >= V5_VERSION
 		and (_raw_cache.size() >= MAX_QUERY_CACHE or _accepted_cache.size() >= MAX_QUERY_CACHE)
 	):
 		_clear_query_cache()
@@ -239,16 +254,13 @@ func _make_candidate(cell: Vector2i) -> Dictionary:
 	if sample.is_empty():
 		return {}
 	var weights: Vector4 = sample.weights
-	var rates := Vector4.ZERO
-	for i in 4:
-		rates += DENSITY[i] * weights[i]
-	rates *= BASE_DENSITY
+	var rates := _resource_rates(weights)
 	# Growth is not generated inside the 8-tile clearing; loose pieces remain.
 	if point.distance_to(camp) < 256.0:
 		rates.x = 0.0
 		rates.y = 0.0
 	var total := rates.x + rates.y + rates.z + rates.w
-	if field.unit(WorldField.RESOURCE, cell, 2) >= total * 0.22:
+	if field.unit(WorldField.RESOURCE, cell, 2) >= total * 0.22 * _cluster_multiplier(point):
 		return {}
 	for node in _anchors:
 		if point.distance_squared_to(node.point) < MIN_SPACING * MIN_SPACING:
@@ -264,6 +276,39 @@ func _make_candidate(cell: Vector2i) -> Dictionary:
 		"kind": RESOURCE_KINDS[kind],
 		"rank": WorldField.keyed_hash(seed, WorldField.RESOURCE, cell.x, cell.y, 4)
 	}
+
+
+## Keep the legacy arithmetic order (not just equivalent decimal rates).
+func _resource_rates(weights: Vector4) -> Vector4:
+	var rates := Vector4.ZERO
+	if version < V6_VERSION:
+		for i in 4:
+			rates += DENSITY[i] * weights[i]
+		return rates * BASE_DENSITY
+	for i in 4:
+		rates += REGIONAL_RATES[i] * weights[i]
+	return rates
+
+
+## Exactly one keyed site per signed lattice cell, radius confined to that
+## cell even at extreme jitter. No candidate identity/spacing/order changes.
+func _cluster_multiplier(point: Vector2) -> float:
+	if version < V6_VERSION:
+		return 1.0
+	var cell := Vector2i(floori(point.x / CLUSTER_CELL), floori(point.y / CLUSTER_CELL))
+	var jitter := (
+		(
+			Vector2(
+				field.unit(WorldField.RESOURCE_CLUSTER, cell, 0),
+				field.unit(WorldField.RESOURCE_CLUSTER, cell, 1)
+			)
+			* 128.0
+		)
+		- Vector2.ONE * 64.0
+	)
+	var center := Vector2(cell) * CLUSTER_CELL + Vector2.ONE * 192.0 + jitter
+	var local := 0.98 + 0.22 * (1.0 - smoothstep(0.0, CLUSTER_RADIUS, point.distance_to(center)))
+	return lerpf(1.0, local, smoothstep(512.0, 768.0, point.distance_to(camp)))
 
 
 func _accepted(cell: Vector2i) -> Dictionary:
@@ -328,7 +373,7 @@ func resource_chunk(chunk: Vector2i) -> Array[Dictionary]:
 	for node in _anchors:
 		if chunk_for(node.point) == chunk:
 			result.append(node.duplicate())
-	if version == VERSION:
+	if version >= V5_VERSION:
 		_clear_query_cache()
 	return result
 
@@ -391,7 +436,7 @@ func decor_chunk(chunk: Vector2i) -> Array[Dictionary]:
 					"seed": WorldField.keyed_hash(seed, WorldField.DECOR, x, y, 5)
 				}
 			)
-	if version == VERSION:
+	if version >= V5_VERSION:
 		_clear_query_cache()
 	return result
 

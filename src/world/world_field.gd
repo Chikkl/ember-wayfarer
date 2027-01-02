@@ -1,10 +1,12 @@
 class_name WorldField
 extends RefCounted
-## Coordinate kernel supporting v2–v5 biome profiles. Every field and random
+## Coordinate kernel supporting v2–v6 biome profiles. Every field and random
 ## draw is keyed by seed,
 ## domain and signed global coordinates. No mutable PRNG cursor.
 
-const VERSION := 5
+const V6_VERSION := 6
+const VERSION := V6_VERSION
+const V5_VERSION := 5
 const V4_VERSION := 4
 const V3_VERSION := 3
 const V2_VERSION := 2
@@ -28,6 +30,7 @@ const RIVER := 202
 const STARTERS := 203
 const GROVE := 204
 const RESOURCE := 301
+const RESOURCE_CLUSTER := 302
 const DECOR := 401
 const KINDS := ["meadow", "forest", "stone", "heath"]
 
@@ -47,7 +50,9 @@ var _ridge: FastNoiseLite
 func _init(world_seed: int, world_version := VERSION) -> void:
 	seed = world_seed
 	version = (
-		world_version if world_version in [V2_VERSION, V3_VERSION, V4_VERSION, VERSION] else VERSION
+		world_version
+		if world_version in [V2_VERSION, V3_VERSION, V4_VERSION, V5_VERSION, VERSION]
+		else VERSION
 	)
 	if version >= V3_VERSION:
 		_macro_scale = LARGE_MACRO_SCALE if version >= V4_VERSION else MACRO_SCALE

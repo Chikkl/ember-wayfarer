@@ -119,7 +119,7 @@ var _decor_order: Array[Vector2i] = []
 
 func setup(world_layout: WorldLayout) -> void:
 	layout = world_layout
-	_d04_active = use_d04_materials and layout.version == OrganicPatches.WORLD_VERSION
+	_d04_active = use_d04_materials and layout.version >= OrganicPatches.WORLD_VERSION
 	_terrain = null
 	_decoration.clear()
 	for root in [_terrain_root, _patch_root, _decor_root]:
@@ -140,7 +140,7 @@ func setup(world_layout: WorldLayout) -> void:
 		_terrain_root = Node2D.new()
 		_terrain_root.name = "TerrainChunks"
 		add_child(_terrain_root)
-		if layout.version == OrganicPatches.WORLD_VERSION:
+		if layout.version >= OrganicPatches.WORLD_VERSION:
 			var production := _d04_active and organic_patch_textures.is_empty()
 			var config := D04GroundMaterial.PATCHES if production else organic_patch_textures
 			_patch_textures = OrganicPatches.valid_textures(config)
@@ -165,7 +165,7 @@ func setup(world_layout: WorldLayout) -> void:
 
 func _draw() -> void:
 	# V5 uses only actual generated terrain, not a giant fallback rectangle.
-	if layout != null and layout.version == WorldLayout.VERSION:
+	if layout != null and layout.version >= WorldLayout.V5_VERSION:
 		return
 	var half := (
 		layout.half
