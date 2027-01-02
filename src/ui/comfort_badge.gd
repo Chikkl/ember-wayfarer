@@ -9,6 +9,8 @@ extends Control
 ## Comfort groups of data/comfort_items.csv in the order they are listed.
 const GROUP_NAMES := {"fire": "Огонь", "sleep": "Сон", "seat": "Сиденье", "shelter": "Укрытие"}
 const BADGE_SIZE := Vector2(70, 34)
+const RESTED_SIZE := Vector2(146, 34)
+const RESTED_COLOR := Color("a6cd72")
 const NUMBER_SIZE := 22
 const FONT_SIZE := 12
 const OUTSIDE_ALPHA := 0.45
@@ -53,6 +55,7 @@ func _process(delta: float) -> void:
 		_pulse = PULSE_TIME
 	_shown_comfort = comfort
 	_pulse = maxf(_pulse - delta, 0.0)
+	size = RESTED_SIZE if _show_rested() else BADGE_SIZE
 	queue_redraw()
 
 
@@ -67,6 +70,8 @@ func _draw() -> void:
 	var color := Color(NUMBER_COLOR.lightened(0.6 * glow), alpha)
 	var number_size := NUMBER_SIZE + roundi(4 * glow)
 	_text(font, Vector2(32, 27), str(comfort), number_size, color)
+	if _show_rested():
+		_draw_rested(font)
 	if _hovered:
 		_draw_panel(font, comfort)
 
@@ -79,15 +84,47 @@ func set_stack_drag_active(active: bool) -> void:
 	queue_redraw()
 
 
+func _show_rested() -> bool:
+	return _player != null and _player.stamina.is_rested() and not _player.help_open
+
+
+func _panel_rect() -> Rect2:
+	var rows := GROUP_NAMES.size() + 2 + int(_show_rested())
+	return Rect2(0, PANEL_TOP, PANEL_WIDTH, 26 + rows * ROW_HEIGHT)
+
+
 func blocks_drop_at(point: Vector2) -> bool:
-	var panel := Rect2(0, PANEL_TOP, PANEL_WIDTH, 26 + (GROUP_NAMES.size() + 2) * ROW_HEIGHT)
-	return _hovered and panel.has_point(get_global_transform_with_canvas().affine_inverse() * point)
+	var local := get_global_transform_with_canvas().affine_inverse() * point
+	if _show_rested() and Rect2(Vector2.ZERO, RESTED_SIZE).has_point(local):
+		return true
+	return _hovered and _panel_rect().has_point(local)
+
+
+func _draw_rested(font: Font) -> void:
+	var center := Vector2(79, 20)
+	# Moss leaf is distinct from the orange comfort flame. A numeric timer
+	# appears only while the bonus is active.
+	draw_circle(center, 10.0, Color("473529"))
+	draw_arc(center, 10.0, 0.0, TAU, 24, Color("b88b54"), 1.0, true)
+	var leaf := PackedVector2Array(
+		[
+			center + Vector2(-6, 3),
+			center + Vector2(-4, -4),
+			center + Vector2(6, -6),
+			center + Vector2(4, 3),
+			center + Vector2(-2, 6)
+		]
+	)
+	draw_colored_polygon(leaf, RESTED_COLOR)
+	draw_line(center + Vector2(-5, 5), center + Vector2(4, -4), Color("507041"), 1.0, true)
+	var seconds := ceili(_player.stamina.rested_seconds)
+	var clock := "%d:%02d" % [floori(seconds / 60.0), seconds % 60]
+	_text(font, Vector2(94, 26), clock, 14, RESTED_COLOR)
 
 
 ## The local comfort groups: the best item within range, or a dash.
 func _draw_panel(font: Font, comfort: int) -> void:
-	var rows := GROUP_NAMES.size() + 2
-	var panel := Rect2(0, PANEL_TOP, PANEL_WIDTH, 26 + rows * ROW_HEIGHT)
+	var panel := _panel_rect()
 	draw_rect(panel, PANEL_COLOR)
 	var title := "Комфорт здесь: %d" % comfort
 	_text(font, Vector2(10, PANEL_TOP + 20), title, FONT_SIZE, Color.WHITE)
@@ -106,6 +143,15 @@ func _draw_panel(font: Font, comfort: int) -> void:
 		y += ROW_HEIGHT
 	var rule := "Из каждой группы считается лучший предмет"
 	_text(font, Vector2(10, y + 4), rule, FONT_SIZE - 1, MUTED_COLOR)
+	if _show_rested():
+		var percent := roundi(_player.stamina.rested_work_discount() * 100.0)
+		_text(
+			font,
+			Vector2(10, y + 24),
+			"Отдохнувший: расход сил −%d%%" % percent,
+			FONT_SIZE,
+			RESTED_COLOR
+		)
 
 
 func _draw_flame(at: Vector2, scale_factor: float, alpha: float) -> void:

@@ -48,6 +48,9 @@ func _ready() -> void:
 	_player.static_world_art = world_version >= WorldLayout.V5_VERSION
 	_hud.set_polished_bars(_player.static_world_art)
 	_player.progression.mastery_enabled = world_version >= WorldLayout.V5_VERSION
+	if world_version >= WorldLayout.V6_VERSION:
+		if not _player.stamina.configure_rested(GameData.params("comfort")):
+			push_error("Invalid rested configuration; bonus disabled")
 	_campfire.static_world_art = _player.static_world_art
 	_campfire.position = layout.camp
 	_player.position = layout.camp + Vector2(36, 44)

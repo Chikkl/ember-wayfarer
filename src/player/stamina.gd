@@ -9,6 +9,10 @@ var value: float
 var fatigue := 0.0
 ## Seconds of exhaustion left; work is blocked while it is above zero.
 var exhaust_time_left := 0.0
+## V6-only work-cost discount. Never present in legacy or standalone Stamina.
+var rested_seconds := 0.0
+var _rested_qualifying := 0.0
+var _rested_config: Dictionary = {}
 
 var _max: float
 var _regen: float
@@ -37,6 +41,58 @@ func _init(params: Dictionary) -> void:
 	_since_spend = _regen_delay
 
 
+## Opt in only from the V6 Main scene. Reject invalid/missing values and
+## leave this instance disabled rather than creating a permanent bonus.
+func configure_rested(params: Dictionary) -> bool:
+	_rested_config.clear()
+	rested_seconds = 0.0
+	_rested_qualifying = 0.0
+	var config = params.get("rested", {})
+	if not config is Dictionary:
+		return false
+	for key in [
+		"min_comfort",
+		"qualify_seconds",
+		"max_fatigue",
+		"min_stamina_ratio",
+		"base_seconds",
+		"seconds_per_comfort",
+		"max_seconds",
+		"work_cost_mult"
+	]:
+		var value_at = config.get(key)
+		if not (value_at is float or value_at is int) or not is_finite(float(value_at)):
+			return false
+	if (
+		float(config.min_comfort) < 2.0
+		or float(config.min_comfort) != floorf(float(config.min_comfort))
+		or float(config.qualify_seconds) <= 0.0
+		or float(config.max_fatigue) < 0.0
+		or float(config.min_stamina_ratio) <= 0.0
+		or float(config.min_stamina_ratio) > 1.0
+		or float(config.base_seconds) <= 0.0
+		or float(config.seconds_per_comfort) < 0.0
+		or float(config.max_seconds) < float(config.base_seconds)
+		or float(config.work_cost_mult) <= 0.0
+		or float(config.work_cost_mult) > 1.0
+	):
+		return false
+	_rested_config = config.duplicate()
+	return true
+
+
+func rested_enabled() -> bool:
+	return not _rested_config.is_empty()
+
+
+func is_rested() -> bool:
+	return rested_enabled() and rested_seconds > 0.0
+
+
+func rested_work_discount() -> float:
+	return 1.0 - float(_rested_config.work_cost_mult) if rested_enabled() else 0.0
+
+
 ## Base maximum without fatigue.
 func base_max() -> float:
 	return _max
@@ -63,10 +119,11 @@ func can_work() -> bool:
 
 ## Work becomes more expensive as fatigue grows, with a data-driven cap.
 func work_cost(base_cost: float) -> float:
-	if max_fatigue() <= 0.0:
-		return base_cost
-	var share := clampf(fatigue / max_fatigue(), 0.0, 1.0)
-	return base_cost * lerpf(1.0, _fatigue_cost_mult, share)
+	var cost := base_cost
+	if max_fatigue() > 0.0:
+		var share := clampf(fatigue / max_fatigue(), 0.0, 1.0)
+		cost *= lerpf(1.0, _fatigue_cost_mult, share)
+	return cost * float(_rested_config.work_cost_mult) if is_rested() else cost
 
 
 ## Spends stamina on one work action. Returns false if work is not possible.
@@ -91,7 +148,7 @@ func spend(cost: float) -> bool:
 ## Advances time. [param rest_rate] is fatigue removed per second while resting,
 ## zero when the player is not resting. [param regen_mult] scales stamina regen,
 ## comfort raises it while resting.
-func update(delta: float, rest_rate := 0.0, regen_mult := 1.0) -> void:
+func update(delta: float, rest_rate := 0.0, regen_mult := 1.0, rested_comfort := 0) -> void:
 	if exhaust_time_left > 0.0:
 		exhaust_time_left = maxf(exhaust_time_left - delta, 0.0)
 		# If regen_delay is tuned longer than exhaustion, regen starts as soon as
@@ -104,6 +161,33 @@ func update(delta: float, rest_rate := 0.0, regen_mult := 1.0) -> void:
 	var regen_time := minf(delta, _since_spend - _regen_delay)
 	if regen_time > 0.0:
 		value = minf(value + _regen * regen_mult * regen_time, available_max())
+	_advance_rested(delta, rested_comfort)
+
+
+## Caller supplies comfort only during uninterrupted actual R rest, not while
+## crafting. Count recovery time before the bar reaches the grant threshold.
+func _advance_rested(delta: float, comfort: int) -> void:
+	if not rested_enabled() or delta <= 0.0:
+		return
+	rested_seconds = maxf(0.0, rested_seconds - delta)
+	if comfort < int(_rested_config.min_comfort):
+		_rested_qualifying = 0.0
+		return
+	var threshold := float(_rested_config.qualify_seconds)
+	_rested_qualifying = minf(threshold, _rested_qualifying + delta)
+	if _rested_qualifying + 0.0000001 < threshold:
+		return
+	if (
+		is_exhausted()
+		or fatigue > float(_rested_config.max_fatigue)
+		or value < available_max() * float(_rested_config.min_stamina_ratio)
+	):
+		return
+	var duration := minf(
+		float(_rested_config.max_seconds),
+		float(_rested_config.base_seconds) + float(_rested_config.seconds_per_comfort) * comfort
+	)
+	rested_seconds = maxf(rested_seconds, duration)
 
 
 ## Walking speed multiplier from exhaustion.
