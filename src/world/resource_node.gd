@@ -38,6 +38,13 @@ const BAR_COLOR := Color("f2d16b")
 @export var node_id := "tree"
 
 var harvest: NodeHarvest
+## Inherited from the player, never part of generated resource state.
+var static_world_art := false
+## Assigned by Main from the immutable seeded descriptor before _ready.
+## Not a resource state; re-derived on chunk materialization and remains on regrowth.
+var tree_art_species := TreeSpeciesArt.FALLBACK
+## Empty in historical profiles. Respawns and loot remain reachable at technical borders.
+var world_bounds := Rect2()
 ## The player's current target: drawn with a ring at the base.
 var highlighted := false:
 	set(value):
@@ -50,12 +57,16 @@ var _shake := 0.0
 var _bar := 0.0
 var _crown_color := Color("3f7d3a")
 var _crown_radius := 20.0
+var _crown_alpha := 1.0
+var _occlusion_player: Player
 ## Where a stick or a stone lay at the start: the center of its zone.
 var _home := Vector2.ZERO
 ## Seconds until a depleted node comes back as [member _comeback_id]; 0 if it is not waiting.
 var _comeback_left := 0.0
 var _comeback_id := ""
 var _respawn_radius_px: float
+## Dirty only after a real hit/restore; pristine generated nodes need no snapshot.
+var _stream_changed := false
 
 @onready var _base: CollisionShape2D = $Base
 
@@ -67,6 +78,8 @@ func _ready() -> void:
 	_rng.seed = hash(global_position)
 	_crown_color = _crown_color.darkened(_rng.randf_range(0.0, 0.2))
 	_crown_radius = _rng.randf_range(17.0, 23.0)
+	_occlusion_player = get_tree().get_first_node_in_group(Player.GROUP) as Player
+	static_world_art = is_instance_valid(_occlusion_player) and _occlusion_player.static_world_art
 	_become(node_id)
 	set_process(false)
 
@@ -79,6 +92,8 @@ func is_workable() -> bool:
 ## One hit by the player with a tool of [param power]: the node shakes and drops
 ## its loot for this hit. Returns the loot as {item_id: count}.
 func hit(power := 1.0) -> Dictionary:
+	if not harvest.is_depleted() and power > 0.0:
+		_stream_changed = true
 	var loot := harvest.hit(power)
 	_bar = BAR_TIME
 	_start_shake()
@@ -93,6 +108,46 @@ func hit(power := 1.0) -> Dictionary:
 ## Seconds until the node comes back, 0 if it is not waiting.
 func comeback_left() -> float:
 	return _comeback_left
+
+
+## Streaming snapshots are sparse and preserve the original seeded zone (the
+## descriptor creates that zone before state is restored), RNG and durability.
+func stream_snapshot() -> Dictionary:
+	if not _stream_changed:
+		return {}
+	return {
+		"id": node_id,
+		"point": global_position,
+		"hits_left": harvest.hits_left,
+		"visible": visible,
+		"comeback_id": _comeback_id,
+		"comeback_left": _comeback_left,
+		"rng_state": _rng.state,
+		"bar": _bar,
+		"shake": _shake
+	}
+
+
+## Elapsed game time (not wall clock) advances the respawn while unloaded. An
+## expired flat-node respawn tries its seeded zone on revisit, preserving current
+## buildings/player clearance; blocked retries proceed normally while loaded.
+func restore_stream_snapshot(snapshot: Dictionary, elapsed: float) -> void:
+	if snapshot.is_empty():
+		return
+	_stream_changed = true
+	_become(snapshot.id)
+	global_position = snapshot.point
+	harvest.hits_left = float(snapshot.hits_left)
+	visible = bool(snapshot.visible)
+	_rng.state = int(snapshot.rng_state)
+	_comeback_id = str(snapshot.comeback_id)
+	_comeback_left = maxf(0.0, float(snapshot.comeback_left) - elapsed)
+	_bar = maxf(0.0, float(snapshot.bar) - elapsed)
+	_shake = maxf(0.0, float(snapshot.shake) - elapsed)
+	if float(snapshot.comeback_left) > 0.0 and _comeback_left <= 0.0:
+		_come_back()
+	set_process(_bar > 0.0 or _shake > 0.0 or _comeback_left > 0.0)
+	queue_redraw()
 
 
 ## Rules: docs/systems/gathering.md, "Восстановление". A felled tree leaves a stump
@@ -144,13 +199,21 @@ func _zone_point() -> Vector2:
 
 
 func _is_free(point: Vector2) -> bool:
+	if world_bounds.has_area() and not world_bounds.has_point(point):
+		return false
+	if get_tree().get_first_node_in_group(FirstTrail.GROUP) != null and FirstTrail.reserved(point):
+		return false
 	var player: Node2D = get_tree().get_first_node_in_group(Player.GROUP)
 	var player_clearance := PLAYER_CLEARANCE_TILES * Units.TILE_PX
 	if player != null and player.global_position.distance_to(point) < player_clearance:
 		return false
-	for item: ComfortItem in get_tree().get_nodes_in_group(ComfortItem.GROUP):
-		if item.global_position.distance_to(point) < CAMP_ITEM_CLEARANCE_TILES * Units.TILE_PX:
-			return false
+	var clearance := CAMP_ITEM_CLEARANCE_TILES * Units.TILE_PX
+	# Buildings and blueprints count from their edge, so nothing grows under them.
+	# Typed as ComfortItem: a Building type here leaks scripts at exit.
+	for group: String in [ComfortItem.GROUP, Building.BUILDINGS_GROUP]:
+		for item: ComfortItem in get_tree().get_nodes_in_group(group):
+			if item.distance_to(point) < clearance:
+				return false
 	return true
 
 
@@ -161,6 +224,8 @@ func push() -> void:
 
 func _become(id: String) -> void:
 	node_id = id
+	_crown_alpha = 1.0
+	set_physics_process(id == "tree")
 	harvest = NodeHarvest.new(GameData.table("resource_nodes")[id])
 	_base.set_deferred("disabled", id in FLAT_NODES)
 	queue_redraw()
@@ -182,6 +247,9 @@ func _drop(item_id: String) -> void:
 		var angle := _rng.randf() * TAU
 		var distance := _rng.randf_range(DROP_DISTANCE_TILES.x, DROP_DISTANCE_TILES.y)
 		item.land_at += Vector2(cos(angle), sin(angle) * 0.6) * distance * Units.TILE_PX
+	if world_bounds.has_area():
+		var inner := world_bounds.grow(-8.0)
+		item.land_at = item.land_at.clamp(inner.position, inner.end)
 	get_parent().add_child(item)
 
 
@@ -204,14 +272,83 @@ func _process(delta: float) -> void:
 		set_process(false)
 
 
+func crown_center() -> Vector2:
+	if static_world_art:
+		if tree_art_species != TreeSpeciesArt.FALLBACK:
+			return tree_crown_bounds().get_center()
+		return VegetationArt.crown_center(_crown_radius)
+	return Vector2(0, -26 - _crown_radius * 0.8)
+
+
+func crown_alpha() -> float:
+	return _crown_alpha
+
+
+func _shake_offset() -> Vector2:
+	return Vector2(sin(_shake * 70.0) * SHAKE_PX * _shake / SHAKE_TIME, 0)
+
+
+func _physics_process(delta: float) -> void:
+	if node_id != "tree":
+		return
+	if not is_instance_valid(_occlusion_player):
+		_occlusion_player = get_tree().get_first_node_in_group(Player.GROUP) as Player
+	var covered := false
+	if Occlusion.draws_over(self, _occlusion_player):
+		if static_world_art:
+			covered = _art_crown_covers_hero()
+		else:
+			covered = Occlusion.covers_circle(
+				_occlusion_player, to_global(crown_center() + _shake_offset()), _crown_radius
+			)
+	var next := Occlusion.next_alpha(_crown_alpha, covered, delta)
+	if next != _crown_alpha:
+		_crown_alpha = next
+		queue_redraw()
+
+
+## Local art bounds/polygon, without shake, useful for the hit bar and cover.
+func tree_crown_bounds() -> Rect2:
+	if tree_art_species != TreeSpeciesArt.FALLBACK:
+		return TreeSpeciesArt.crown_bounds(tree_art_species, _crown_radius)
+	return VegetationArt.crown_bounds(_crown_radius)
+
+
+func tree_crown_polygon() -> PackedVector2Array:
+	if tree_art_species != TreeSpeciesArt.FALLBACK:
+		return TreeSpeciesArt.crown_polygon(tree_art_species, _crown_radius)
+	return VegetationArt.crown_polygon(_crown_radius)
+
+
+## Avoid polygon work for remote trees; grow by more than the hero's visual height.
+func _art_crown_covers_hero() -> bool:
+	var shake := _shake_offset()
+	var bounds := tree_crown_bounds()
+	bounds.position += shake
+	if not bounds.grow(50.0).has_point(to_local(_occlusion_player.global_position)):
+		return false
+	var polygon := tree_crown_polygon()
+	for i in polygon.size():
+		polygon[i] = to_global(polygon[i] + shake)
+	return Occlusion.covers_polygon(_occlusion_player, polygon)
+
+
 func _draw() -> void:
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2(1.0, 0.4))
 	if node_id not in FLAT_NODES:
 		draw_circle(Vector2.ZERO, 14.0, SHADOW_COLOR)
 	if highlighted:
 		draw_arc(Vector2.ZERO, 16.0, 0.0, TAU, 32, HIGHLIGHT_COLOR, 2.0, true)
-	var offset := Vector2(sin(_shake * 70.0) * SHAKE_PX * _shake / SHAKE_TIME, 0)
+	var offset := _shake_offset()
+	if static_world_art and node_id in FLAT_NODES:
+		var id := "stick" if node_id == "ground_stick" else "stone"
+		WorldPropArt.shadow(self, offset, 9.0)
+		WorldPropArt.draw(self, id, offset)
+		return
 	draw_set_transform(offset)
+	if static_world_art and node_id in ["tree", "bush", "stump"]:
+		_draw_vegetation_art()
+		return
 	match node_id:
 		"ground_stick":
 			draw_line(Vector2(-7, -1), Vector2(7, 1), STICK_COLOR, 2.5)
@@ -224,9 +361,13 @@ func _draw() -> void:
 			_draw_bush()
 		"tree":
 			draw_rect(Rect2(-4, -26, 8, 26), TRUNK_COLOR)
-			var crown := Vector2(0, -26 - _crown_radius * 0.8)
-			draw_circle(crown, _crown_radius, _crown_color)
-			draw_circle(crown + Vector2(-6, -6), _crown_radius * 0.45, _crown_color.lightened(0.12))
+			var crown := crown_center()
+			draw_circle(crown, _crown_radius, Color(_crown_color, _crown_alpha))
+			draw_circle(
+				crown + Vector2(-6, -6),
+				_crown_radius * 0.45,
+				Color(_crown_color.lightened(0.12), _crown_alpha)
+			)
 		"stump":
 			draw_rect(Rect2(-6, -8, 12, 8), TRUNK_COLOR)
 			draw_set_transform(offset + Vector2(0, -8), 0.0, Vector2(1.0, 0.4))
@@ -234,6 +375,25 @@ func _draw() -> void:
 	draw_set_transform(Vector2.ZERO)
 	if _bar > 0.0 and BAR_HEIGHT_PX.has(node_id):
 		_draw_bar(BAR_HEIGHT_PX[node_id])
+
+
+func _draw_vegetation_art() -> void:
+	if node_id == "tree":
+		if tree_art_species == TreeSpeciesArt.FALLBACK:
+			VegetationArt.draw(self, "tree_trunk", _crown_radius)
+			VegetationArt.draw(self, "tree_crown", _crown_radius, _crown_alpha)
+		else:
+			TreeSpeciesArt.draw(self, tree_art_species, _crown_radius, _crown_alpha)
+	elif node_id == "bush":
+		VegetationArt.draw(self, VegetationArt.bush_id(harvest.hits_left, harvest.hits))
+	else:
+		VegetationArt.draw(self, "stump")
+	draw_set_transform(Vector2.ZERO)
+	if _bar > 0.0:
+		var height: float = BAR_HEIGHT_PX[node_id]
+		if node_id == "tree":
+			height = -tree_crown_bounds().position.y + 8.0
+		_draw_bar(height)
 
 
 ## A full bush is three round leafy blobs; they shrink with every hit, a bare bush is twigs.

@@ -22,7 +22,9 @@ extends Node
 ## - build: hold E at the nearest blueprint until it is built or lacks materials;
 ## - hover_comfort: point at the comfort badge, so its groups open;
 ## - drag: drag the stack in slot "index" of "from" ("inventory" or "basket") to
-##   slot "to_index" of "to", or to "ground" out of the panels;
+##   slot "to_index" of "to", or to "ground" out of the panels; optional
+##   "ctrl": true starts at half and "wheel": signed integer adjusts the amount;
+## - slot_right_click: right button on slot "index" of "grid", optionally "shift";
 ## - shift_click: Shift and the left button on slot "index" of "grid";
 ## - take_down: in the mode for taking down (B), hold E at the nearest building
 ##   until it is gone;
@@ -44,6 +46,7 @@ const STEP_KINDS: Array[String] = [
 	"take_down",
 	"drag",
 	"shift_click",
+	"slot_right_click",
 	"zoom",
 ]
 const FIRE_TARGET := "fire"
@@ -54,7 +57,7 @@ const HELD_ACTIONS: Array[String] = [
 	"move_left", "move_right", "move_up", "move_down", "interact", "rest"
 ]
 ## The spot by the fire, in tiles from it: to the right and a bit in front,
-## so the stamina ring next to the player stays clear of the flames.
+## so the player stays clear of the flames.
 const FIRE_SPOT_TILES := Vector2(0.9, 0.9)
 ## The player works a node from its side and a bit in front of it: in reach,
 ## not hidden by a crown, with the tool swing in view. The side is this share
@@ -125,6 +128,16 @@ var _placed := false
 var _drag_from := Vector2.ZERO
 var _drag_to := Vector2.ZERO
 var _released := false
+var _wheel_sent := false
+## Optional dev trace for biome walks, samples actual movement each physics tick.
+var _trace_layout: WorldLayout
+var _trace_last := Vector2.ZERO
+var _trace_kind := ""
+var _trace_distance := 0.0
+var _trace_total := 0.0
+var _trace_max_run := 0.0
+var _trace_transitions := 0
+var _trace_missing := 0
 
 
 ## The take name from the user arguments after "--", or "" outside capture mode.
@@ -153,11 +166,11 @@ static func take_problems(take: Dictionary) -> Array[String]:
 			problems.append("unknown step %s" % step)
 		elif kind == "walk_to" and not step.has("at") and not _known_target(target, nodes):
 			problems.append("unknown target in %s" % step)
-		elif kind == "place" and not step.has("at"):
-			problems.append("no 'at' in %s" % step)
+		elif kind == "place" and not step.has("at") and step.get("on", "") not in nodes:
+			problems.append("no 'at' and no known 'on' in %s" % step)
 		elif kind == "drag" and not _known_drag(step):
 			problems.append("unknown grid in %s" % step)
-		elif kind == "shift_click" and step.get("grid", "") not in GRIDS:
+		elif kind in ["shift_click", "slot_right_click"] and step.get("grid", "") not in GRIDS:
 			problems.append("unknown grid in %s" % step)
 		elif kind == "work" and step.get("until", UNTIL_EXHAUSTED) != UNTIL_EXHAUSTED:
 			problems.append("unknown 'until' in %s" % step)
@@ -192,7 +205,9 @@ static func move_strengths(direction: Vector2) -> Dictionary:
 
 ## Gives the take's items and experience ("xp") and moves the player to its start
 ## before the first frame.
-func setup(take: Dictionary, player: Player, campfire: Node2D, hud: Hud) -> void:
+func setup(
+	take: Dictionary, player: Player, campfire: Node2D, hud: Hud, layout: WorldLayout = null
+) -> void:
 	_player = player
 	_campfire = campfire
 	_hud = hud
@@ -205,6 +220,10 @@ func setup(take: Dictionary, player: Player, campfire: Node2D, hud: Hud) -> void
 	if take.has("start"):
 		player.global_position = campfire.global_position + take.start * Units.TILE_PX
 	player.progression.add_xp(int(take.get("xp", 0)))
+	if take.get("trace_biomes", false):
+		_trace_layout = layout
+		_trace_last = _player.global_position
+		_trace_kind = layout.biome_at(_trace_last)
 	# The player reads the actions later in the same physics frame.
 	process_physics_priority = -1
 
@@ -215,6 +234,8 @@ func _ready() -> void:
 
 
 func _physics_process(delta: float) -> void:
+	if _trace_layout != null:
+		_trace_movement()
 	_clock += delta
 	_step_time += delta
 	if not _step.is_empty() and _step_time >= STEP_TIMEOUT:
@@ -225,8 +246,39 @@ func _physics_process(delta: float) -> void:
 		_begin_next_step()
 
 
+func _trace_movement() -> void:
+	var current := _player.global_position
+	var distance := current.distance_to(_trace_last)
+	_trace_last = current
+	_trace_total += distance
+	var kind := _trace_layout.biome_at(current)
+	if kind != _trace_kind:
+		_trace_transitions += 1
+		_trace_kind = kind
+		_trace_distance = 0.0
+	else:
+		_trace_distance += distance
+		_trace_max_run = maxf(_trace_max_run, _trace_distance)
+	var main = _player.get_parent().get_parent()
+	_trace_missing = maxi(_trace_missing, main.missing_visible_chunks())
+
+
 func _begin_next_step() -> void:
 	if _steps.is_empty():
+		if _trace_layout != null:
+			var main = _player.get_parent().get_parent()
+			var route := (
+				"distance=%.1f px, longest_run=%.1f px, transitions=%d"
+				% [_trace_total, _trace_max_run, _trace_transitions]
+			)
+			print(
+				"capture biome trace: ",
+				route,
+				", missing_visible_chunks_peak=",
+				_trace_missing,
+				", materialization=",
+				main.materialization_stats()
+			)
 		print("capture %.2f s: done" % _clock)
 		set_physics_process(false)
 		get_tree().quit()
@@ -251,8 +303,12 @@ func _begin_next_step() -> void:
 		"click_recipe":
 			_click(_hud.craft_menu().recipe_center(_step.recipe), true)
 		"place":
-			_placed = false
-			_move_mouse(_tile_center(_step.at, _hud.build_mode.recipe_id))
+			# Without a building to place the step only warns and ends.
+			_placed = _hud.build_mode.recipe_id.is_empty()
+			if _placed:
+				push_warning("capture: nothing to place in %s" % _step)
+			else:
+				_move_mouse(_place_point())
 		"build":
 			_site = _nearest_blueprint()
 			Input.action_press("interact")
@@ -263,10 +319,15 @@ func _begin_next_step() -> void:
 			Input.action_press("interact")
 		"drag":
 			_released = false
+			_wheel_sent = false
 			_drag_from = _grid(_step.from).slot_center(int(_step.index))
 			_drag_to = _drag_target()
 			_move_mouse(_drag_from)
-			_click(_drag_from, true)
+			_click(_drag_from, true, false, bool(_step.get("ctrl", false)))
+		"slot_right_click":
+			var at := _grid(_step.grid).slot_center(int(_step.index))
+			_move_mouse(at)
+			_click(at, true, bool(_step.get("shift", false)), false, MOUSE_BUTTON_RIGHT)
 		"shift_click":
 			var at := _grid(_step.grid).slot_center(int(_step.index))
 			_move_mouse(at)
@@ -296,7 +357,9 @@ func _run_step(delta: float) -> bool:
 			done = _run_drag()
 		"place":
 			done = _run_place()
-		"rest", "press", "click_tree_node", "click_recipe", "hover_comfort", "zoom", "shift_click":
+		"rest", "press", "click_tree_node", "click_recipe", "hover_comfort", "zoom":
+			done = true
+		"shift_click", "slot_right_click":
 			done = true
 		_:
 			push_warning("capture: unknown step %s" % _step)
@@ -317,6 +380,8 @@ func _end_step() -> void:
 			_click(_mouse_screen, false)
 		"shift_click":
 			_click(_mouse_screen, false, true)
+		"slot_right_click":
+			_click(_mouse_screen, false, bool(_step.get("shift", false)), false, MOUSE_BUTTON_RIGHT)
 	# Only a walk hands its node over to the next step.
 	if _step.get("do", "") != "walk_to":
 		_node = null
@@ -372,7 +437,9 @@ func _begin_work() -> void:
 
 
 func _run_work(delta: float) -> bool:
-	if _until_exhausted() and _player.stamina.is_exhausted():
+	# "time" caps how long E is held, for nodes the player cannot work.
+	var out_of_time: bool = _step.has("time") and _step_time >= float(_step.time)
+	if out_of_time or (_until_exhausted() and _player.stamina.is_exhausted()):
 		return true
 	if _walking:
 		if _walk_toward(_work_spot, ARRIVE_PX, delta):
@@ -467,6 +534,13 @@ func _run_drag() -> bool:
 	if _step_time < DRAG_TIME:
 		var at := _drag_from.lerp(_drag_to, _step_time / DRAG_TIME)
 		_move_mouse(at, MOUSE_BUTTON_MASK_LEFT)
+		if not _wheel_sent and _step_time >= DRAG_TIME / 2.0:
+			_wheel_sent = true
+			var wheel := int(_step.get("wheel", 0))
+			var button := MOUSE_BUTTON_WHEEL_UP if wheel > 0 else MOUSE_BUTTON_WHEEL_DOWN
+			for i in absi(wheel):
+				_click(at, true, false, false, button)
+				_click(at, false, false, false, button)
 		return false
 	_move_mouse(_drag_to, MOUSE_BUTTON_MASK_LEFT)
 	_click(_drag_to, false)
@@ -549,6 +623,19 @@ func _tile_center(tile: Array, recipe_id: String) -> Vector2:
 	return get_viewport().get_canvas_transform() * world
 
 
+## Where the place step aims the preview, on the screen: tile "at" from the fire,
+## or the nearest "on" node moved by "shift" tiles.
+func _place_point() -> Vector2:
+	if _step.has("at"):
+		return _tile_center(_step.at, _hud.build_mode.recipe_id)
+	var node := _nearest_node([_step.on])
+	if node == null:
+		push_warning("capture: no %s to place on" % _step.on)
+		return _mouse_screen
+	var world := node.global_position + _tiles(_step.get("shift", [0, 0])) * Units.TILE_PX
+	return get_viewport().get_canvas_transform() * world
+
+
 func _tiles(cell: Array) -> Vector2:
 	return Vector2(float(cell[0]), float(cell[1]))
 
@@ -567,13 +654,20 @@ func _move_mouse(at: Vector2, buttons := 0) -> void:
 
 ## A left mouse button event at [param at] on the screen, the way a player clicks;
 ## with [param shift] Shift is held.
-func _click(at: Vector2, pressed: bool, shift := false) -> void:
+func _click(
+	at: Vector2, pressed: bool, shift := false, ctrl := false, button := MOUSE_BUTTON_LEFT
+) -> void:
 	var event := InputEventMouseButton.new()
-	event.button_index = MOUSE_BUTTON_LEFT
+	event.button_index = button
 	event.pressed = pressed
 	event.shift_pressed = shift
-	if pressed:
+	event.ctrl_pressed = ctrl
+	if button in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
 		event.button_mask = MOUSE_BUTTON_MASK_LEFT
+	elif pressed:
+		event.button_mask = (
+			MOUSE_BUTTON_MASK_LEFT if button == MOUSE_BUTTON_LEFT else MOUSE_BUTTON_MASK_RIGHT
+		)
 	event.position = at
 	event.global_position = at
 	Input.parse_input_event(event)

@@ -6,6 +6,7 @@ const PARAMS := {
 	"stamina_regen": 25.0,
 	"stamina_regen_delay": 0.8,
 	"fatigue_rate": 0.03,
+	"fatigue_cost_mult": 1.0,
 	"fatigue_floor": 40,
 	"exhaust_duration": 1.5,
 	"exhaust_speed_mult": 0.7,

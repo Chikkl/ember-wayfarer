@@ -122,9 +122,7 @@ func _draw_row(font: Font, index: int) -> void:
 	var ready := problem in [Crafting.Problem.NONE, Crafting.Problem.BUILDING]
 	draw_rect(rect, ROW_COLOR)
 	if recipe_id in _items:
-		ItemIcon.draw(
-			self, recipe_id, Vector2(rect.position.x + ICON_X_PX, rect.get_center().y + 8), 2.0
-		)
+		ItemIcon.draw_ui(self, recipe_id, Vector2(rect.position.x + ICON_X_PX, rect.get_center().y))
 
 	var left := rect.position.x + TEXT_X_PX
 	var name_color := Color.WHITE if ready else MUTED_COLOR
@@ -169,28 +167,31 @@ func _draw_row(font: Font, index: int) -> void:
 		draw_rect(bar, PROGRESS_COLOR)
 
 
-## Time and first-time experience, or why the recipe cannot be made.
+## Time and next experience reward, or why the recipe cannot be made.
 func _right_note(recipe_id: String, problem: Crafting.Problem) -> String:
 	match problem:
 		Crafting.Problem.BUILDING:
-			return _comfort_note(recipe_id)
+			return building_note(recipe_id)
 		Crafting.Problem.SPACE:
 			return "нет места"
 	var note := "%s с" % str(crafting.time(recipe_id)).replace(".", ",")
-	if crafting.is_first(recipe_id):
-		note += " · +%d опыта" % int(crafting.recipes[recipe_id].xp)
+	var reward := crafting.preview_xp(recipe_id)
+	if reward > 0 or crafting.is_first(recipe_id):
+		note += " · +%d опыта" % reward
 	return note
 
 
-## What a building adds to the camp: comfort, or nothing if the camp has better.
-func _comfort_note(recipe_id: String) -> String:
-	var camp: Camp = get_tree().get_first_node_in_group(Camp.GROUP)
-	if camp == null or recipe_id not in GameData.table("comfort_items"):
+## What a building gives by itself, its comfort and group, or storage for the
+## basket. No comparison with the camp: docs/systems/comfort.md, "Обратная связь".
+static func building_note(recipe_id: String) -> String:
+	if recipe_id == FirstTrail.BRIDGE:
+		return "переход у ручья"
+	var comfort_items := GameData.table("comfort_items")
+	if recipe_id not in comfort_items:
 		return "склад"
-	var gain := camp.comfort_with(recipe_id) - camp.comfort()
-	if gain <= 0:
-		return "+0, уже есть лучше"
-	return "+%d комфорта" % gain
+	var item: Dictionary = comfort_items[recipe_id]
+	var group: String = ComfortBadge.GROUP_NAMES[item.group]
+	return "комфорт %d · %s" % [int(item.comfort), group.to_lower()]
 
 
 func _item_name(item_id: String) -> String:

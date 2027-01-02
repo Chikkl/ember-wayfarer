@@ -1,0 +1,282 @@
+{
+  "version": 1,
+  "species": "broadleaf",
+  "origin": "Original AI-generated game artwork based on approved Ember Wayfarer world mockup and original V1 tree layer reference.",
+  "source_file": "broadleaf_source.png",
+  "source_sha256": "d4868d6d64d25997992658cef1afe4be77a166e6e576c31e831b8abacbf397e9",
+  "source_dimensions": [
+    1774,
+    887
+  ],
+  "status": "V5 N02 prototype: rendered frame and live acceptance pending.",
+  "common_anchor_px": [
+    256,
+    464
+  ],
+  "uniform_native_to_world_scale": 0.25,
+  "recommended_variance_range": [
+    0.85,
+    1.15
+  ],
+  "layers": [
+    {
+      "file": "broadleaf_trunk.png",
+      "rgba_size_px": [
+        512,
+        512
+      ],
+      "anchor_px": [
+        256,
+        464
+      ],
+      "sprite_scale": 0.25,
+      "alpha_bounds": [
+        131,
+        152,
+        403,
+        464
+      ],
+      "visible_world_bounds": [
+        -31.25,
+        -78.0,
+        36.75,
+        0.0
+      ],
+      "sha256": "217a111be4c3aa781452d4af0a0587e937330d6263aa3d4e113399e64b4a29d3",
+      "alpha_sha256": "ca1f6268f4e16b87028a8abe9509ead5c24b5fae07d15f76b875674b06ccbed6",
+      "transparent_fraction": 0.921
+    },
+    {
+      "file": "broadleaf_crown.png",
+      "rgba_size_px": [
+        512,
+        512
+      ],
+      "anchor_px": [
+        256,
+        464
+      ],
+      "sprite_scale": 0.25,
+      "alpha_bounds": [
+        48,
+        24,
+        464,
+        280
+      ],
+      "visible_world_bounds": [
+        -52.0,
+        -110.0,
+        52.0,
+        -46.0
+      ],
+      "sha256": "3ea0576b494be3c6768224a850c2eee30734f4ce1ca0c8834711adc2c959d70a",
+      "alpha_sha256": "ef3134ae9f74225e5d03834ef02d954b9a3d724e45d3ffc4bcbd910d8cf8f9f3",
+      "transparent_fraction": 0.73
+    }
+  ],
+  "composite_visible_size_world_px": [
+    104,
+    110
+  ],
+  "crown_overlap_vertical_world_px": 32,
+  "crown_occlusion_polygon_world_xy": [
+    [
+      51.75,
+      -66.75
+    ],
+    [
+      51.25,
+      -64.75
+    ],
+    [
+      46.25,
+      -58.25
+    ],
+    [
+      46.0,
+      -58.0
+    ],
+    [
+      -2.0,
+      -46.25
+    ],
+    [
+      -37.25,
+      -49.25
+    ],
+    [
+      -49.5,
+      -56.75
+    ],
+    [
+      -52.0,
+      -60.5
+    ],
+    [
+      -51.75,
+      -72.5
+    ],
+    [
+      -37.75,
+      -93.75
+    ],
+    [
+      -18.75,
+      -105.75
+    ],
+    [
+      -2.5,
+      -110.0
+    ],
+    [
+      24.25,
+      -102.5
+    ],
+    [
+      43.75,
+      -87.75
+    ],
+    [
+      45.0,
+      -85.5
+    ]
+  ],
+  "geometry_notes": "Both image layers share the identical world foot anchor. Apply same seeded size multiplier and shake offset to both and to polygon; no additional crown offset. Draw trunk then crown. Y-sort by existing world foot; test polygon intersects hero body/head and fade crown only to existing 0.30. Keep base collider, harvesting, placement, density, respawn and interaction unchanged. Root spread is visual only, central bark width approximates existing collider.",
+  "contact_shadow": {
+    "elliptical_radius_world_px": [
+      12,
+      4
+    ],
+    "opacity": 0.17,
+    "notes": "Render as one soft ground contact, no baked shadow; preview only. Optional separate ambient canopy shadow from shared world lighting. No hard black base or extra colliders."
+  },
+  "hit_bar_height_world_px": 118,
+  "preview_notes": "Actual-size illustrative material test at 1.5x, with existing hero and woodland ground; not actual Godot frame. Requires runtime tree occlusion/scale/target readability review.",
+  "runtime_alpha16_convex_hull_px": [
+    [
+      48,
+      179
+    ],
+    [
+      49,
+      173
+    ],
+    [
+      60,
+      149
+    ],
+    [
+      62,
+      145
+    ],
+    [
+      105,
+      88
+    ],
+    [
+      107,
+      86
+    ],
+    [
+      125,
+      71
+    ],
+    [
+      180,
+      41
+    ],
+    [
+      183,
+      40
+    ],
+    [
+      235,
+      24
+    ],
+    [
+      249,
+      24
+    ],
+    [
+      287,
+      27
+    ],
+    [
+      355,
+      54
+    ],
+    [
+      357,
+      55
+    ],
+    [
+      411,
+      95
+    ],
+    [
+      431,
+      112
+    ],
+    [
+      434,
+      115
+    ],
+    [
+      437,
+      121
+    ],
+    [
+      460,
+      184
+    ],
+    [
+      464,
+      196
+    ],
+    [
+      464,
+      200
+    ],
+    [
+      462,
+      207
+    ],
+    [
+      442,
+      233
+    ],
+    [
+      337,
+      274
+    ],
+    [
+      249,
+      280
+    ],
+    [
+      245,
+      280
+    ],
+    [
+      108,
+      269
+    ],
+    [
+      106,
+      268
+    ],
+    [
+      59,
+      239
+    ],
+    [
+      58,
+      238
+    ],
+    [
+      48,
+      224
+    ]
+  ],
+  "runtime_hull_notes": "Conservative exact convex hull of every pixel cell with alpha>=16, includes pixel cell corners. Renderer applies same foot pivot and scale as both textures. This replaces simplified illustrative polygon only in runtime geometry."
+}

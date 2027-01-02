@@ -1,0 +1,116 @@
+{
+  "asset": "ember_wayfarer_hero_walk_down_v1",
+  "status": "generated animation frame candidate; no engine render or integration yet",
+  "direction": "down",
+  "source_art": {
+    "sha256": "ca913b4fa310f7c03555a98accfcb92ffd3295d791a80a301e6bbe810b92ee2b",
+    "dimensions": [
+      1261,
+      1247
+    ],
+    "reference": "hero_directional_source.png, exact prior approved-style idle protagonist"
+  },
+  "cell_dimensions": [
+    256,
+    256
+  ],
+  "atlas_dimensions": [
+    512,
+    512
+  ],
+  "cell_anchor_px": [
+    128,
+    224
+  ],
+  "godot_offset_to_foot_anchor_px": [
+    0,
+    -96
+  ],
+  "recommended_uniform_scale": 0.22916666666666666,
+  "frame_order": [
+    "contact_right",
+    "passing_left",
+    "contact_left",
+    "passing_right"
+  ],
+  "suggested_fps": 6,
+  "suggested_frame_duration_ms": 167,
+  "loop_duration_ms_approx": 668,
+  "loop": true,
+  "poses": {
+    "contact_right": {
+      "file": "hero_walk_down_00.png",
+      "atlas_region": [
+        0,
+        0,
+        256,
+        256
+      ],
+      "visible_alpha16_bounds": [
+        84,
+        30,
+        163,
+        223
+      ],
+      "height_texture_px": 193,
+      "world_visible_height_px": 44.23,
+      "sha256": "af160d3c7ce6f0c603d8ca24d32ab13f036d0304da8f7dfdc6a13ca7671f5cd2"
+    },
+    "passing_left": {
+      "file": "hero_walk_down_01.png",
+      "atlas_region": [
+        256,
+        0,
+        256,
+        256
+      ],
+      "visible_alpha16_bounds": [
+        85,
+        31,
+        164,
+        223
+      ],
+      "height_texture_px": 192,
+      "world_visible_height_px": 44.0,
+      "sha256": "2dc512239e7cce38d26476a079cf3b35986a1dc511d2871eb9c9caeec11c17a1"
+    },
+    "contact_left": {
+      "file": "hero_walk_down_02.png",
+      "atlas_region": [
+        0,
+        256,
+        256,
+        256
+      ],
+      "visible_alpha16_bounds": [
+        85,
+        29,
+        164,
+        224
+      ],
+      "height_texture_px": 195,
+      "world_visible_height_px": 44.69,
+      "sha256": "24bc57172b85621404c3fd3d68bc4a6a68c5d05ab10275917f32a6ddc295b699"
+    },
+    "passing_right": {
+      "file": "hero_walk_down_03.png",
+      "atlas_region": [
+        256,
+        256,
+        256,
+        256
+      ],
+      "visible_alpha16_bounds": [
+        84,
+        29,
+        165,
+        224
+      ],
+      "height_texture_px": 195,
+      "world_visible_height_px": 44.69,
+      "sha256": "a2bb38750d681afad13283a7360f8c607abb739ef4a7b7565d9b65d7f17b987d"
+    }
+  },
+  "note": "One front/down walking cycle, four generated and visually checked poses. Preserve same 192/539 source resampling factor as idle. Belt visually aligned to x132 (base foot anchor x128); planted lowest foot near y224. Natural step changes feet horizontally around stationary body axis. No baked shadow, no camera motion, no collision changes. Engine animation speed should be tuned later to actual movement velocity; this is a stationary sprite preview not a gait rig.",
+  "atlas_sha256": "f1e9ea884f539c709a7cfc12573976dc7762deab455b21b996cec7654fb2a5d9"
+}

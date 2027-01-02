@@ -1,0 +1,476 @@
+{
+  "asset": "ember_wayfarer_hero_walk_4dir_v1",
+  "status": "V5 4-direction walking art; P01 LEFT passing poses corrected, live acceptance pending.",
+  "cell_dimensions": [
+    256,
+    256
+  ],
+  "four_direction_atlas_dimensions": [
+    1024,
+    1024
+  ],
+  "cell_anchor_px": [
+    128,
+    224
+  ],
+  "godot_offset_to_foot_anchor_px": [
+    0,
+    -96
+  ],
+  "recommended_uniform_scale": 0.22916666666666666,
+  "direction_order": [
+    "down",
+    "up",
+    "left",
+    "right"
+  ],
+  "suggested_fps": 6,
+  "suggested_frame_duration_ms": 167,
+  "loop": true,
+  "directions": {
+    "down": {
+      "poses": [
+        {
+          "file": "hero_walk_down_00.png",
+          "atlas_region": [
+            0,
+            0,
+            256,
+            256
+          ],
+          "visible_alpha16_bounds": [
+            84,
+            30,
+            163,
+            223
+          ],
+          "height_texture_px": 193,
+          "world_visible_height_px": 44.23,
+          "sha256": "af160d3c7ce6f0c603d8ca24d32ab13f036d0304da8f7dfdc6a13ca7671f5cd2",
+          "phase": "contact_right",
+          "combined_atlas_region": [
+            0,
+            0,
+            256,
+            256
+          ]
+        },
+        {
+          "file": "hero_walk_down_01.png",
+          "atlas_region": [
+            256,
+            0,
+            256,
+            256
+          ],
+          "visible_alpha16_bounds": [
+            85,
+            31,
+            164,
+            223
+          ],
+          "height_texture_px": 192,
+          "world_visible_height_px": 44.0,
+          "sha256": "2dc512239e7cce38d26476a079cf3b35986a1dc511d2871eb9c9caeec11c17a1",
+          "phase": "passing_left",
+          "combined_atlas_region": [
+            256,
+            0,
+            256,
+            256
+          ]
+        },
+        {
+          "file": "hero_walk_down_02.png",
+          "atlas_region": [
+            0,
+            256,
+            256,
+            256
+          ],
+          "visible_alpha16_bounds": [
+            85,
+            29,
+            164,
+            224
+          ],
+          "height_texture_px": 195,
+          "world_visible_height_px": 44.69,
+          "sha256": "24bc57172b85621404c3fd3d68bc4a6a68c5d05ab10275917f32a6ddc295b699",
+          "phase": "contact_left",
+          "combined_atlas_region": [
+            512,
+            0,
+            256,
+            256
+          ]
+        },
+        {
+          "file": "hero_walk_down_03.png",
+          "atlas_region": [
+            256,
+            256,
+            256,
+            256
+          ],
+          "visible_alpha16_bounds": [
+            84,
+            29,
+            165,
+            224
+          ],
+          "height_texture_px": 195,
+          "world_visible_height_px": 44.69,
+          "sha256": "a2bb38750d681afad13283a7360f8c607abb739ef4a7b7565d9b65d7f17b987d",
+          "phase": "passing_right",
+          "combined_atlas_region": [
+            768,
+            0,
+            256,
+            256
+          ]
+        }
+      ],
+      "atlas_file": "hero_walk_down_atlas.png",
+      "source_sha256": "ca913b4fa310f7c03555a98accfcb92ffd3295d791a80a301e6bbe810b92ee2b",
+      "atlas_sha256": "f1e9ea884f539c709a7cfc12573976dc7762deab455b21b996cec7654fb2a5d9"
+    },
+    "up": {
+      "poses": [
+        {
+          "phase": "contact_A",
+          "file": "hero_walk_up_00.png",
+          "atlas_region": [
+            0,
+            0,
+            256,
+            256
+          ],
+          "combined_atlas_region": [
+            0,
+            256,
+            256,
+            256
+          ],
+          "visible_alpha16_bounds": [
+            91,
+            33,
+            163,
+            225
+          ],
+          "height_texture_px": 192,
+          "world_visible_height_px": 44.0,
+          "sha256": "e873f477cd8b02b16a7ddd87ab986515766d55814c615855ec12788157da74ac"
+        },
+        {
+          "phase": "passing_B",
+          "file": "hero_walk_up_01.png",
+          "atlas_region": [
+            256,
+            0,
+            256,
+            256
+          ],
+          "combined_atlas_region": [
+            256,
+            256,
+            256,
+            256
+          ],
+          "visible_alpha16_bounds": [
+            93,
+            33,
+            166,
+            224
+          ],
+          "height_texture_px": 191,
+          "world_visible_height_px": 43.77,
+          "sha256": "3dfc05d0ac0897a164ff4fd88d8e5f1e948cfe3c98adc4ae8b6c88c8e63e334b"
+        },
+        {
+          "phase": "contact_B",
+          "file": "hero_walk_up_02.png",
+          "atlas_region": [
+            0,
+            256,
+            256,
+            256
+          ],
+          "combined_atlas_region": [
+            512,
+            256,
+            256,
+            256
+          ],
+          "visible_alpha16_bounds": [
+            93,
+            32,
+            166,
+            224
+          ],
+          "height_texture_px": 192,
+          "world_visible_height_px": 44.0,
+          "sha256": "49688de0379679e2b111468925464b409cf577a2f46046f076b039135ee4a438"
+        },
+        {
+          "phase": "passing_A",
+          "file": "hero_walk_up_03.png",
+          "atlas_region": [
+            256,
+            256,
+            256,
+            256
+          ],
+          "combined_atlas_region": [
+            768,
+            256,
+            256,
+            256
+          ],
+          "visible_alpha16_bounds": [
+            91,
+            36,
+            161,
+            225
+          ],
+          "height_texture_px": 189,
+          "world_visible_height_px": 43.31,
+          "sha256": "77cbbee17c5abe0a28df4ed5e43f7739dd9e9534bd3ffc559d6c0960c0508f14"
+        }
+      ],
+      "atlas_file": "hero_walk_up_atlas.png",
+      "source_sha256": "4c38f8860197b4f28a6bc93831f7074fa2a49fb3e73d25e2890955c4440bf46d",
+      "atlas_sha256": "2e41c497f9fdf634b841e0925702a3a5bf1828ae1c58b4ddab705ebbf26fa8fc"
+    },
+    "left": {
+      "poses": [
+        {
+          "phase": "contact_A",
+          "file": "hero_walk_left_00.png",
+          "atlas_region": [
+            0,
+            0,
+            256,
+            256
+          ],
+          "combined_atlas_region": [
+            0,
+            512,
+            256,
+            256
+          ],
+          "visible_alpha16_bounds": [
+            69,
+            30,
+            182,
+            224
+          ],
+          "height_texture_px": 194,
+          "world_visible_height_px": 44.46,
+          "sha256": "89743e60f3c8b6b383db5278817158a6102e4a242dee8612997f826f498ffa22"
+        },
+        {
+          "phase": "passing_B",
+          "file": "hero_walk_left_01.png",
+          "atlas_region": [
+            256,
+            0,
+            256,
+            256
+          ],
+          "combined_atlas_region": [
+            256,
+            512,
+            256,
+            256
+          ],
+          "visible_alpha16_bounds": [
+            99,
+            31,
+            180,
+            224
+          ],
+          "height_texture_px": 193,
+          "world_visible_height_px": 44.23,
+          "sha256": "41cad3b4028b8667d0f0823275faed6a198cc8b78c65f875ac8a519f8c1f8aa2",
+          "prior_sha256": "1378ebfbe4f1f90f450c0901fbaf8db860606e4aa32fcf53fb1f245ffaf1fff1",
+          "changed": true
+        },
+        {
+          "phase": "contact_B",
+          "file": "hero_walk_left_02.png",
+          "atlas_region": [
+            0,
+            256,
+            256,
+            256
+          ],
+          "combined_atlas_region": [
+            512,
+            512,
+            256,
+            256
+          ],
+          "visible_alpha16_bounds": [
+            67,
+            31,
+            187,
+            224
+          ],
+          "height_texture_px": 193,
+          "world_visible_height_px": 44.23,
+          "sha256": "01bca71e7a534bdab5ff67c78cfcf7475920548bde5ecea1428dfa76454ec3b1"
+        },
+        {
+          "phase": "passing_A",
+          "file": "hero_walk_left_03.png",
+          "atlas_region": [
+            256,
+            256,
+            256,
+            256
+          ],
+          "combined_atlas_region": [
+            768,
+            512,
+            256,
+            256
+          ],
+          "visible_alpha16_bounds": [
+            99,
+            27,
+            180,
+            225
+          ],
+          "height_texture_px": 198,
+          "world_visible_height_px": 45.38,
+          "sha256": "f20712c1a8816d140f42b42bd8a96aab20e20b62092c12be976842d69f7b95f2",
+          "prior_sha256": "30dafa529fb911677343ab646ca1e9ec8666038179a66dfc465fbfbc0636f182",
+          "changed": true
+        }
+      ],
+      "atlas_file": "hero_walk_left_atlas.png",
+      "source_sha256": "6568e6fa07f9199055111ba9e5aa82c9601401d2d38a56f245ad710473a028a9",
+      "atlas_sha256": "60d508b7cb4ebd2abfd4edb856b32dd424362eed10ecce2641009e1c40184e0e",
+      "p01_source_art": {
+        "sha256": "327088ecfc42b0cc0481e576c6cdb59977059fa0f45e7de2d871bda6cf89474e",
+        "dimensions": [
+          1261,
+          1247
+        ],
+        "reference": "existing LEFT and RIGHT/idle look, no mirror"
+      },
+      "p01_source_atlas_sha256": "f4925ffb8d8341274f7a5dbcb7152382f9ccb753c67ce3caa989eca12b91f747",
+      "p01_note": "Only passing poses 01 and 03 changed to remove static rear far/right arm. Existing opposite contact poses 00,02 copied byte-for-byte, same rhythm and frame regions. New 01 far arm hidden naturally by torso, left arm lowered; new 03 far/right hand visible toward front, left arm near neutral. Existing DOWN, UP, RIGHT assets not edited or included. Exact source resample 192/539 and idle head axis (137.5 px), lowest boot y224. Generated art candidate; actual Godot motion validation pending; no baked shadow or new mechanics."
+    },
+    "right": {
+      "poses": [
+        {
+          "phase": "contact_A",
+          "file": "hero_walk_right_00.png",
+          "atlas_region": [
+            0,
+            0,
+            256,
+            256
+          ],
+          "combined_atlas_region": [
+            0,
+            768,
+            256,
+            256
+          ],
+          "visible_alpha16_bounds": [
+            77,
+            28,
+            186,
+            224
+          ],
+          "height_texture_px": 196,
+          "world_visible_height_px": 44.92,
+          "sha256": "819ce4375a0d715c19d0ca28e56a9c8d32ee3fab637f5775c9f91b7ff4f56d28"
+        },
+        {
+          "phase": "passing_B",
+          "file": "hero_walk_right_01.png",
+          "atlas_region": [
+            256,
+            0,
+            256,
+            256
+          ],
+          "combined_atlas_region": [
+            256,
+            768,
+            256,
+            256
+          ],
+          "visible_alpha16_bounds": [
+            78,
+            29,
+            161,
+            225
+          ],
+          "height_texture_px": 196,
+          "world_visible_height_px": 44.92,
+          "sha256": "79c2fc384d6f71f4afe420166287f3cd65d864211b61fc87794f68b8232643b5"
+        },
+        {
+          "phase": "contact_B",
+          "file": "hero_walk_right_02.png",
+          "atlas_region": [
+            0,
+            256,
+            256,
+            256
+          ],
+          "combined_atlas_region": [
+            512,
+            768,
+            256,
+            256
+          ],
+          "visible_alpha16_bounds": [
+            71,
+            30,
+            190,
+            224
+          ],
+          "height_texture_px": 194,
+          "world_visible_height_px": 44.46,
+          "sha256": "01f40099c3f8cecca8d16cd5ebb50e56f14c71566f765d9b72c4ca8d9c458f09"
+        },
+        {
+          "phase": "passing_A",
+          "file": "hero_walk_right_03.png",
+          "atlas_region": [
+            256,
+            256,
+            256,
+            256
+          ],
+          "combined_atlas_region": [
+            768,
+            768,
+            256,
+            256
+          ],
+          "visible_alpha16_bounds": [
+            79,
+            28,
+            162,
+            224
+          ],
+          "height_texture_px": 196,
+          "world_visible_height_px": 44.92,
+          "sha256": "2e02f6e5ccd1972fb086176f1501a994392478005fb0d54a88b9c2feac79ec05"
+        }
+      ],
+      "atlas_file": "hero_walk_right_atlas.png",
+      "source_sha256": "de2b87d2a67d2c5dd994826c16bf8ff42979c6fb352eace799093b40f23b8306",
+      "atlas_sha256": "da4c591916ce4b8e7a3228afbb7ccbaad386962f45a0cbaeb3cf6f60f8c35cad"
+    }
+  },
+  "note": "Existing DOWN files byte-identical. New 3 directions separately generated from established turnaround and DOWN, head axis aligned to direction-specific idle silhouette, same source resample 192/539, planted lowest boot baseline at y224. Motion frames not a rig or Godot capture. Fine cadence/phase matching requires engine test. No baked shadow, no colliders, no other action states. Production stores 16 individual frames; source atlases are not included. P01: LEFT passing frames 01/03 revised; contact frames 00/02 and other directions byte-identical. Atlas hashes refer to original source atlas provenance; production stores individual current cells only.",
+  "four_direction_atlas_sha256": "10da970c0c26d56aea36c1d5613ee3cc9b6db11416c2944447953132e1cccca8"
+}

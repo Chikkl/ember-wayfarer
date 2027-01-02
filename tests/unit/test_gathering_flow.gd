@@ -40,7 +40,7 @@ func test_holding_strips_a_bush_into_the_inventory() -> void:
 	assert_false(bush.is_workable(), "3 hits at 0.6 s fit into 1.5 s")
 	await wait_seconds(1.0)
 	assert_eq(player.inventory.count("leaves"), 6)
-	assert_almost_eq(player.stamina.fatigue, 0.36, 0.001, "3 hits of 4 stamina were spent")
+	assert_almost_eq(player.stamina.fatigue, 0.722884, 0.001, "Three hits with base price 4")
 	assert_eq(player.progression.xp, 6, "1 xp per leaf, given when the leaves drop")
 
 
@@ -59,7 +59,7 @@ func test_chopper_fells_a_tree_with_light_quick_strikes() -> void:
 	await _hold_interact(5.7)
 	assert_eq(tree.node_id, "stump", "15 strikes every 0.4 s take 5.6 s")
 	assert_eq(tree.harvest.hits_left, 2.0, "The chopper does not take the stump")
-	assert_almost_eq(player.stamina.fatigue, 2.25, 0.001, "15 strikes of 5 stamina")
+	assert_almost_eq(player.stamina.fatigue, 4.660964, 0.001, "15 strikes with base price 5")
 	assert_eq(player.progression.xp, 14, "The same xp for a tree with any tool")
 
 
@@ -69,7 +69,7 @@ func test_axe_is_taken_over_the_chopper() -> void:
 	var tree := _place("tree")
 	await _hold_interact(3.1)
 	assert_eq(tree.node_id, "stump", "6 strikes every 0.6 s take 3.0 s")
-	assert_almost_eq(player.stamina.fatigue, 1.44, 0.001, "6 strikes of 8 stamina")
+	assert_almost_eq(player.stamina.fatigue, 2.938218, 0.001, "6 strikes with base price 8")
 
 
 func test_picked_stick_goes_straight_into_the_inventory() -> void:
@@ -110,3 +110,48 @@ func test_a_step_cancels_crafting_and_keeps_the_materials() -> void:
 	await wait_seconds(2.0)
 	assert_eq(player.inventory.count("chopper"), 0)
 	assert_eq(player.inventory.count("stone"), 2)
+
+
+func test_hotbar_tool_removed_mid_hold_stops_without_an_extra_hit_until_next_press() -> void:
+	player.inventory.add("stone_axe")
+	var tree := _place("tree")
+	Input.action_press("interact")
+	await wait_physics_frames(2)
+	assert_eq(tree.harvest.hits_left, 5.0)
+	assert_eq(SlotMoves.move(player.inventory, 0, player.inventory, 8), 1)
+	await wait_physics_frames(50)
+	assert_eq(tree.harvest.hits_left, 5.0, "Held E must not strike with a hidden tool")
+	assert_eq(SlotMoves.move(player.inventory, 8, player.inventory, 0), 1)
+	await wait_physics_frames(10)
+	assert_eq(tree.harvest.hits_left, 5.0, "Restoring the tool needs a new E press")
+	Input.action_release("interact")
+	await wait_physics_frames(2)
+	await _hold_interact(0.1)
+	assert_eq(tree.harvest.hits_left, 4.0)
+
+
+func test_hidden_tool_hint_and_free_pickup() -> void:
+	player.inventory.slots[8] = {"item_id": "stone_axe", "count": 1}
+	var tree := _place("tree")
+	var before := player.stamina.value
+	await _hold_interact(0.1)
+	assert_eq(tree.harvest.hits_left, 6.0)
+	assert_eq(player.stamina.value, before)
+	var hints := world.get_children().filter(func(node: Node) -> bool: return node is FloatingText)
+	assert_eq(hints.size(), 1)
+	if hints.size() == 1:
+		assert_eq(hints[0].text, Player.BACKPACK_TOOL_HINT)
+	tree.queue_free()
+	await wait_physics_frames(2)
+	_place("ground_stick")
+	await _hold_interact(0.1)
+	assert_eq(player.inventory.count("stick"), 1)
+	assert_eq(player.stamina.value, before)
+
+
+func test_weaker_hot_tool_wins_over_hidden_axe() -> void:
+	player.inventory.slots[7] = {"item_id": "chopper", "count": 1}
+	player.inventory.slots[8] = {"item_id": "stone_axe", "count": 1}
+	var tree := _place("tree")
+	await _hold_interact(0.1)
+	assert_almost_eq(tree.harvest.hits_left, 5.6, 0.001)

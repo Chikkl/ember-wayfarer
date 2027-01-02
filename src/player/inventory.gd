@@ -3,6 +3,9 @@ extends RefCounted
 ## Items the player carries: slots with stacks and the weight of the load.
 ## Rules: docs/systems/gathering.md, "Инвентарь". Values: data/gathering.json, data/items.csv.
 
+## The quick row is a view onto the first eight of the existing slots.
+const HOTBAR_SLOTS := 8
+
 ## One slot per entry: {"item_id": String, "count": int}, an empty slot is an empty Dictionary.
 var slots: Array[Dictionary] = []
 ## The player's inventory has a load cap; a basket does not.
@@ -26,11 +29,21 @@ func _init(params: Dictionary, items: Dictionary) -> void:
 
 
 func count(item_id: String) -> int:
+	return count_in_range(item_id, 0, slots.size())
+
+
+## Counts in an absolute half-open slot range, without creating another inventory.
+func count_in_range(item_id: String, first: int, end: int) -> int:
 	var total := 0
-	for slot in slots:
+	for i in range(clampi(first, 0, slots.size()), clampi(end, 0, slots.size())):
+		var slot := slots[i]
 		if slot.get("item_id") == item_id:
 			total += slot.count
 	return total
+
+
+func hotbar_count() -> int:
+	return mini(HOTBAR_SLOTS, slots.size())
 
 
 ## Total weight of everything the player carries.

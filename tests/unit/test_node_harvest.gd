@@ -111,3 +111,17 @@ func test_uneven_share_adds_up_to_the_total() -> void:
 	for i in 3:
 		parts.append(NodeHarvest.share(7, 3, i, i + 1))
 	assert_eq(parts, [2, 2, 3])
+
+
+func test_best_tool_uses_only_quick_indices_but_can_explain_hidden_tools() -> void:
+	var harvest := NodeHarvest.new(nodes.tree)
+	var inventory := _inventory()
+	inventory.slots[7] = {"item_id": "chopper", "count": 1}
+	inventory.slots[8] = {"item_id": "stone_axe", "count": 1}
+	assert_eq(harvest.best_tool(inventory, tools), "chopper")
+	assert_eq(harvest.best_tool(inventory, tools, true), "stone_axe")
+	assert_eq(SlotMoves.move(inventory, 7, inventory, 9), 1)
+	assert_eq(harvest.best_tool(inventory, tools), "")
+	assert_eq(harvest.best_tool(inventory, tools, true), "stone_axe")
+	assert_eq(NodeHarvest.new(nodes.bush).best_tool(inventory, tools), "hands")
+	assert_eq(NodeHarvest.new(nodes.ground_stone).best_tool(inventory, tools), "pickup")

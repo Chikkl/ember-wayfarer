@@ -34,6 +34,23 @@ func test_footprint_stands_on_its_bottom_center() -> void:
 	assert_eq(bedroll.distance_to(Vector2(100, 210)), 10.0, "Below the bottom edge")
 
 
+func _solid_at(point: Vector2) -> bool:
+	var query := PhysicsPointQueryParameters2D.new()
+	query.position = point
+	return not world.get_world_2d().direct_space_state.intersect_point(query, 1).is_empty()
+
+
+func test_only_the_base_stops_the_player_and_a_seat_has_none() -> void:
+	_blueprint("log_seat").complete()
+	_blueprint("basket", Vector2(100, 0)).complete()
+	_blueprint("hut", Vector2(300, 0))
+	await wait_physics_frames(2)
+	assert_false(_solid_at(Vector2(0, -16)), "The seat lets the player through")
+	assert_true(_solid_at(Vector2(100, -16)), "The basket is solid")
+	assert_true(_solid_at(Vector2(300, -16)), "The hut base, a blueprint too")
+	assert_false(_solid_at(Vector2(300, -80)), "Behind the hut, above its base")
+
+
 func test_materials_go_in_and_the_share_counts_by_weight() -> void:
 	var bedroll := _blueprint("bedroll")
 	inventory.add("stick", 6)
@@ -65,13 +82,33 @@ func test_a_finished_comfort_building_counts_for_the_camp() -> void:
 	assert_false(basket.is_in_group(ComfortItem.GROUP), "The basket is storage, not comfort")
 
 
-func test_camp_comfort_with_one_more_item() -> void:
+func test_blueprint_does_not_provide_comfort_until_completed() -> void:
 	var fire: Node2D = FIRE_SCENE.instantiate()
 	world.add_child(fire)
-	var camp: Camp = fire.get_node("Camp")
-	assert_eq(camp.comfort(), 2)
-	assert_eq(camp.comfort_with("bedroll"), 4)
-	assert_eq(camp.comfort_with("campfire"), 2, "The fire group already has a fire")
+	var bedroll := _blueprint("bedroll", Vector2(64, 0))
+	assert_eq(Camp.comfort_at(get_tree(), Vector2.ZERO), 2)
+	bedroll.complete()
+	assert_eq(Camp.comfort_at(get_tree(), Vector2.ZERO), 4)
+	assert_eq(Camp.comfort_at(get_tree(), Vector2(144, 0)), 4)
+	assert_eq(Camp.comfort_at(get_tree(), Vector2(180, 0)), 2)
+
+
+func test_player_rest_uses_comfort_where_the_player_stands() -> void:
+	var player: Player = PLAYER_SCENE.instantiate()
+	world.add_child(player)
+	_blueprint("log_seat", Vector2(500, 0)).complete()
+	player.stamina.fatigue = 30.0
+	player.is_resting = true
+	await wait_physics_frames(FPS)
+	var forest_recovered := 30.0 - player.stamina.fatigue
+	player.position = Vector2(500, 0)
+	player.stamina.fatigue = 30.0
+	await wait_physics_frames(FPS)
+	var seat_recovered := 30.0 - player.stamina.fatigue
+	assert_eq(player.current_comfort(), 1)
+	assert_almost_eq(forest_recovered, 1.0, 0.1)
+	assert_almost_eq(seat_recovered, 3.0, 0.1)
+	assert_gt(seat_recovered, forest_recovered, "Rest away from the campfire can be comfortable")
 
 
 func test_building_experience_only_for_the_first_time() -> void:
@@ -93,12 +130,45 @@ func test_blueprint_needs_free_ground_near_the_player() -> void:
 	world.add_child(tree)
 	var mode := BuildMode.new()
 	world.add_child(mode)
-	mode.setup(player, fire)
+	mode.setup(player)
 	await wait_physics_frames(2)
 	assert_true(mode.can_place(Rect2(-64, 32, 32, 32)), "Clear ground")
 	assert_false(mode.can_place(Rect2(64, 0, 32, 32)), "The tree base is there")
 	assert_false(mode.can_place(Rect2(-16, -16, 32, 32)), "The player stands there")
 	assert_false(mode.can_place(Rect2(320, 0, 32, 32)), "Farther than 4 tiles")
+
+
+func test_blueprint_keeps_off_sticks_stones_and_piles() -> void:
+	var player: Player = PLAYER_SCENE.instantiate()
+	world.add_child(player)
+	var stick: ResourceNode = NODE_SCENE.instantiate()
+	stick.node_id = "ground_stick"
+	stick.position = Vector2(-48, 48)
+	world.add_child(stick)
+	var pile := GroundItem.new()
+	pile.item_id = "stone"
+	pile.position = Vector2(48, 48)
+	pile.land_at = pile.position
+	world.add_child(pile)
+	var mode := BuildMode.new()
+	world.add_child(mode)
+	mode.setup(player)
+	await wait_physics_frames(2)
+	assert_false(mode.can_place(Rect2(-64, 32, 32, 32)), "A stick lies there")
+	assert_true(mode.can_place(Rect2(-64, 64, 32, 32)), "Next to the stick")
+	assert_false(mode.can_place(Rect2(32, 32, 32, 32)), "A pile lies there")
+
+
+func test_a_seat_takes_its_tile_though_the_player_walks_through() -> void:
+	var player: Player = PLAYER_SCENE.instantiate()
+	world.add_child(player)
+	_blueprint("log_seat", Vector2(-48, 64)).complete()
+	var mode := BuildMode.new()
+	world.add_child(mode)
+	mode.setup(player)
+	await wait_physics_frames(2)
+	assert_false(mode.can_place(Rect2(-64, 32, 32, 32)), "The seat stands there")
+	assert_true(mode.can_place(Rect2(-32, 32, 32, 32)), "Right next to the seat")
 
 
 func test_holding_e_delivers_and_builds() -> void:
@@ -138,11 +208,9 @@ func test_taking_down_gives_back_what_went_in() -> void:
 func _dismantling_player() -> Player:
 	var player: Player = PLAYER_SCENE.instantiate()
 	world.add_child(player)
-	var fire := Node2D.new()
-	world.add_child(fire)
 	var mode := BuildMode.new()
 	world.add_child(mode)
-	mode.setup(player, fire)
+	mode.setup(player)
 	mode.start_dismantle()
 	player.build_mode = mode
 	return player
@@ -171,3 +239,13 @@ func test_what_does_not_fit_falls_on_the_ground() -> void:
 	assert_eq(player.inventory.count("log"), 7, "74 of 75: the log does not fit")
 	var piles := world.get_children().filter(func(node: Node) -> bool: return node is GroundItem)
 	assert_eq(piles.size(), 1)
+
+
+func test_blueprint_accepts_materials_from_backpack_cells() -> void:
+	var basket := _blueprint("basket")
+	inventory.slots[8] = {"item_id": "stick", "count": 6}
+	inventory.slots[9] = {"item_id": "plait", "count": 2}
+	inventory.slots[10] = {"item_id": "leaves", "count": 6}
+	assert_eq(basket.deliver_from(inventory), {"stick": 6, "plait": 2, "leaves": 6})
+	assert_true(basket.has_all_materials())
+	assert_true(inventory.is_empty())

@@ -109,3 +109,14 @@ func test_materials_gone_while_crafting_make_nothing() -> void:
 func test_cannot_start_without_materials() -> void:
 	assert_false(crafting.start("chopper"))
 	assert_false(crafting.is_busy())
+
+
+func test_backpack_materials_and_crafting_tool_prerequisites_still_count() -> void:
+	inventory.slots[8] = {"item_id": "stick", "count": 1}
+	inventory.slots[9] = {"item_id": "chopper", "count": 1}
+	assert_eq(crafting.problem("shaped_stick"), Crafting.Problem.NONE)
+	assert_true(crafting.start("shaped_stick"))
+	assert_eq(crafting.update(2.0).item_id, "shaped_stick")
+	assert_eq(inventory.count("chopper"), 1)
+	assert_eq(inventory.count("stick"), 0)
+	assert_eq(inventory.count("shaped_stick"), 1)
