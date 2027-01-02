@@ -563,9 +563,13 @@ func _facing_vector() -> Vector2:
 	return Vector2.DOWN
 
 
+## Only the historical geometric hero has a drawn bundle and bundle occlusion.
+## The V5 textured hero already communicates overload through its real load HUD
+## and walking slowdown; the old brown rectangle must not cover the artwork.
 func has_visible_bundle() -> bool:
 	return (
-		not is_resting
+		not static_world_art
+		and not is_resting
 		and not stamina.is_exhausted()
 		and inventory.carried_weight() > inventory.carry_limit()
 	)
@@ -634,8 +638,6 @@ func _draw() -> void:
 	if static_world_art:
 		var tint := Color(1.25, 1.25, 1.25) if _hit_flash > 0.0 else Color.WHITE
 		draw_texture_rect(art_texture(), HeroArt.rect(), false, tint)
-		if has_visible_bundle():
-			draw_rect(BUNDLE_RECT, BUNDLE_COLOR)
 	else:
 		var body_color := BODY_COLOR.lightened(0.5) if _hit_flash > 0.0 else BODY_COLOR
 		var head := visual_head()
